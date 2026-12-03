@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>Invoker in Deadlock</h1>
+<h1>DOTALOCK</h1>
 
 <p><b>Play Dota 2 heroes in Deadlock, with their real kits, models, effects, sounds and voices.</b></p>
 
@@ -21,7 +21,7 @@
 
 ## What it is
 
-Invoker in Deadlock is a custom game mode for [Deadlock](https://store.steampowered.com/app/1422450/Deadlock/). It turns the game into a place to play Dota 2's heroes. Each hero:
+DOTALOCK is a custom game mode for [Deadlock](https://store.steampowered.com/app/1422450/Deadlock/). It turns the game into a place to play Dota 2's heroes. Each hero:
 
 - uses Dota's own model and animations,
 - casts its Dota abilities on Deadlock's ability keys,
