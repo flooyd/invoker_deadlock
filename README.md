@@ -208,3 +208,7 @@ If a Deadlock or Dota update breaks the build:
 - **[Claude](https://claude.com/claude-code)** (Claude Code by Anthropic): wrote the code, the asset pipeline and the docs with the author.
 - **[ValveResourceFormat](https://github.com/ValveResourceFormat/ValveResourceFormat):** reads and decompiles Dota's files inside `tools/dota-export`.
 - **Valve:** made Dota 2 and Deadlock. Every hero, model, effect, sound and voice line is theirs, and is built locally from each player's own copy of the games.
+
+## License
+
+The code, scripts and docs in this repository are [MIT](LICENSE). That covers this project's own work only: Dota 2 and Deadlock, and every asset built from them, belong to Valve and are not licensed here.
