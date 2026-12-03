@@ -1,0 +1,7 @@
+/build/
+/node_modules/
+/.modlock/
+/content/images/dota_*
+/.cache/
+/dist/
+/.setup/

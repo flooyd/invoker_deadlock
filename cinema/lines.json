@@ -1,0 +1,38 @@
+{
+  "jugg_intro": {
+    "hero": "juggernaut",
+    "file": "jug_rare_17",
+    "until": 1.31,
+    "text": "I'm the Juggernaut!",
+    "why": "\"I'm the Juggernaut, Lich!\" cut in the pause before \"Lich\" (1.25-1.37 s)."
+  },
+  "es_intro": {
+    "hero": "earth_spirit",
+    "file": "earthspi_spawn_02",
+    "text": "Earth Spirit!",
+    "why": "His name, like the others' lines (the user asked each hero to name himself)."
+  },
+  "np_intro": {
+    "hero": "furion",
+    "file": "furi_respawn_11",
+    "text": "Nature's guardian returns.",
+    "why": "No line of his says \"Prophet\" or \"Furion\" (captioned or not); this one names him by his title."
+  },
+  "invoker_name": {
+    "hero": "invoker",
+    "file": "invo_rare_04",
+    "until": 8.72,
+    "text": "Throughout the aeons I have been known by many names... but my true name of power... is...",
+    "why": "invo_rare_04 ends \"...is Carl.\"; cut in the pause after \"is\" (8.67-8.82 s), so his spawn line says the name."
+  },
+  "invoker_carl": {
+    "hero": "invoker",
+    "file": "invo_spawn_01",
+    "text": "Carl!"
+  },
+  "puck_intro": {
+    "hero": "puck",
+    "file": "puck_spawn_02",
+    "text": "In your tongue I am known as Puck."
+  }
+}

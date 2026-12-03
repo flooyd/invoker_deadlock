@@ -1,0 +1,9 @@
+<!--
+  Never drawn. Modlock (v0.1.116) tells the game client a mod's content addon
+  only when the mod ships a layout under panorama/layout/<addon>/; without it
+  the client turns every 'file://{images}/{addon}/...' image into no image,
+  and the HUD's ability icons came out blank. See NOTES.md, "Ability icons".
+-->
+<root>
+  <Panel />
+</root>
