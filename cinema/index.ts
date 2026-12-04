@@ -25,7 +25,7 @@ export function clipById(id: string): Clip | undefined {
 
 export { cinemaAnchor, cinemaFrame, cinemaOverlay, endAllTakes, filming, type Hooks, startCinema, stopCinema } from './director'
 export { showcaseClip } from './showcase'
-export { type EpicHero, epicClip, fights } from './epic'
+export { battleSpots, type EpicHero, epicClip, fights } from './epic'
 export { CinemaScreen } from './overlay'
 export { groupPhotoClip, type PhotoHero } from './photo'
 export { roshanClip } from './roshan'

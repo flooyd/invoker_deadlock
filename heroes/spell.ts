@@ -1,6 +1,8 @@
 // What a spell is, for any hero. A spell is a plain object with a cast
 // function; heroes decide which key casts which spell.
-import { damage, type Player } from 'modlock'
+import type { Player } from 'modlock'
+
+import { dealDamage } from '../core/hits'
 
 import type { HeroContext } from './hero'
 
@@ -63,7 +65,7 @@ export function tallyReport(): string[] {
  */
 export function hurt(player: Player, victim: number, amount: number, source = 'other'): void {
   const attacker = player.pawn()?.entity
-  damage({ victim, amount: Math.round(amount), ...(attacker ? { attacker } : {}) })
+  dealDamage({ victim, amount: Math.round(amount), kind: /attack/i.test(source) ? 'attack' : 'spell', ...(attacker ? { attacker } : {}) })
   let t = tallies.get(source)
   if (!t) tallies.set(source, (t = { hits: 0, total: 0, victims: new Set() }))
   t.hits++

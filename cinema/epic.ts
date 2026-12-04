@@ -117,6 +117,16 @@ function stand(stage: Stage, n: number, layout: Layout): Map<string, Mark> {
   return marks
 }
 
+/**
+ * battleSpots are where a battle of `heroes` heroes (4 or 10) stands on the
+ * bridge, by slot (a1.. Radiant, b1.. Dire): the live rematch (bots/rematch.ts)
+ * starts its heroes there.
+ */
+export function battleSpots(heroes: number): Map<string, Mark> {
+  const n = heroes >= 10 ? 5 : 2
+  return stand(bridge(), n, layoutFor(n))
+}
+
 /** charge sends each pair at each other: melee heroes close in, ranged heroes step up and stay back. */
 function charge(battle: Battle, n: number): void {
   for (let i = 1; i <= n; i++) {

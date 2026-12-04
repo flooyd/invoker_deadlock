@@ -26,7 +26,8 @@ const sdk = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools
 const srcDir = join(sdk, 'content', 'citadel_addons', 'invoker', 'panorama', 'images')
 const builtDir = join(sdk, 'game', 'citadel_addons', 'invoker', 'panorama', 'images')
 const compiler = join(sdk, 'game', 'bin', 'win64', 'resourcecompiler.exe')
-const cdn = (a) => `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${a}.png`
+// Items (dotaItemIcon('blink') under items/) are kept as item_<name> and come from the items folder.
+const cdn = (a) => a.startsWith('item_') ? `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${a.slice(5)}.png` : `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${a}.png`
 
 function* sources(dir) {
   for (const name of readdirSync(dir)) {
@@ -84,6 +85,9 @@ const vtex = (png) => `<!-- dmx encoding keyvalues2_noids 1 format vtex 1 -->
 const wanted = new Set()
 for (const file of sources(join(root, 'heroes'))) {
   for (const m of readFileSync(file, 'utf8').matchAll(/dotaIcon\(\s*'([a-z0-9_]+)'\s*\)/g)) wanted.add(m[1])
+}
+for (const file of sources(join(root, 'items'))) {
+  for (const m of readFileSync(file, 'utf8').matchAll(/dotaItemIcon\(\s*'([a-z0-9_]+)'\s*\)/g)) wanted.add(`item_${m[1]}`)
 }
 
 mkdirSync(out, { recursive: true })

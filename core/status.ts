@@ -42,6 +42,23 @@ interface Status {
 
 const statuses = new Map<number, Status>()
 
+/**
+ * immuneUntil: spell immunity (Black King Bar). An immune entity shrugs off
+ * every effect here (stun, slow, root, silence, disarm, taunt, lift, push)
+ * and the mod's spell damage (core/hits.ts).
+ */
+const immuneUntil = new Map<number, number>()
+
+/** spellImmune makes the entity spell immune for seconds, and ends what holds it now (cleanse). */
+export function spellImmune(entity: number, seconds: number): void {
+  immuneUntil.set(entity, Math.max(immuneUntil.get(entity) ?? 0, now() + seconds))
+  cleanse(entity)
+}
+
+export function isSpellImmune(entity: number): boolean {
+  return now() < (immuneUntil.get(entity) ?? 0)
+}
+
 function statusOf(entity: number): Status {
   let s = statuses.get(entity)
   if (!s) {
@@ -64,6 +81,7 @@ function statusOf(entity: number): Status {
 
 /** stun stops the entity for seconds. */
 export function stun(entity: number, seconds: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   s.stunUntil = Math.max(s.stunUntil, now() + seconds)
   if (!giveEntityModifier(entity, 'modifier_citadel_stunned', seconds)) {
@@ -80,6 +98,7 @@ export function stun(entity: number, seconds: number): void {
 
 /** slow multiplies the entity's speed by factor (0.4 = 60% slow) for seconds. */
 export function slow(entity: number, seconds: number, factor: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   const t = now()
   s.slows = s.slows.filter((x) => x.until > t)
@@ -93,6 +112,7 @@ export function slow(entity: number, seconds: number, factor: number): void {
 
 /** disarm stops the entity shooting for seconds. */
 export function disarm(entity: number, seconds: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   s.disarmUntil = Math.max(s.disarmUntil, now() + seconds)
   giveEntityModifier(entity, 'modifier_citadel_disarmed', seconds)
@@ -105,6 +125,7 @@ export function isDisarmed(entity: number): boolean {
 
 /** taunt makes a mob attack onto (and nothing else) for seconds, while onto lives. */
 export function taunt(entity: number, onto: number, seconds: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   s.taunt = onto
   s.tauntUntil = now() + seconds
@@ -133,6 +154,7 @@ export function haste(entity: number, seconds: number): void {
 
 /** lift holds a mob in the air for seconds (mob AI animates it); also stuns it. */
 export function lift(entity: number, seconds: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   s.liftStart = now()
   s.liftUntil = now() + seconds
@@ -141,6 +163,7 @@ export function lift(entity: number, seconds: number): void {
 
 /** push slides a mob along velocity (units/second) for seconds. */
 export function push(entity: number, velocity: Vector, seconds: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   s.push = velocity
   s.pushUntil = now() + seconds
@@ -215,6 +238,7 @@ export function holdFor(entity: number, state: string, seconds: number): void {
 
 /** root holds the entity in place (it can still attack and cast) for seconds. */
 export function root(entity: number, seconds: number): void {
+  if (isSpellImmune(entity)) return
   const s = statusOf(entity)
   s.rootUntil = Math.max(s.rootUntil, now() + seconds)
   holdFor(entity, 'MODIFIER_STATE_IMMOBILIZED', seconds)
@@ -222,6 +246,7 @@ export function root(entity: number, seconds: number): void {
 
 /** silence stops the entity casting for seconds. */
 export function silence(entity: number, seconds: number): void {
+  if (isSpellImmune(entity)) return
   holdFor(entity, 'MODIFIER_STATE_SILENCED', seconds)
 }
 

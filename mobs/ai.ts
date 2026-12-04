@@ -13,7 +13,6 @@
 //            reported by /ai.
 import {
   after,
-  damage,
   holdModifierState,
   log,
   type Npc,
@@ -25,6 +24,7 @@ import {
   writeField,
 } from 'modlock'
 
+import { dealDamage } from '../core/hits'
 import { floorAt } from '../core/aim'
 import { now } from '../core/clock'
 import { fx, sized, sound } from '../core/effects'
@@ -350,14 +350,14 @@ function hit(u: Unit, target: Target): void {
         ignore: u.puppet?.entity !== undefined ? [u.npc.entity, u.puppet.entity] : [u.npc.entity],
         onHit: (t) => {
           if (!t) return
-          damage({ victim: t.entity, attacker, amount: k.damage })
+          dealDamage({ victim: t.entity, attacker, amount: k.damage, kind: 'attack' })
           u.hits++
           k.onHit?.(t, u)
         },
       })
       return
     }
-    damage({ victim: target.entity, attacker, amount: k.damage })
+    dealDamage({ victim: target.entity, attacker, amount: k.damage, kind: 'attack' })
     u.hits++
     k.onHit?.(target, u)
     sound(target.entity, k.hitSound ?? '')

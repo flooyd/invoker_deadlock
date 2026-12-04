@@ -282,7 +282,7 @@ let wanted = args.filter((a) => !a.startsWith('--'))
  */
 const codeModels = new Set()
 if (args.includes('--code')) {
-  for (const dir of ['heroes', 'core', 'mobs', 'world', 'cinema']) {
+  for (const dir of ['heroes', 'core', 'mobs', 'world', 'cinema', 'items']) {
     for (const f of files(join(root, dir), (n) => /\.tsx?$/.test(n) && !n.endsWith('.gen.ts'))) {
       const text = readFileSync(f, 'utf8')
       for (const m of text.matchAll(/dota(?:Fx|Only)\(\s*'([^']+\.vpcf)'/g)) wanted.push(m[1])

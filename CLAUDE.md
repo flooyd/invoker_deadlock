@@ -45,6 +45,9 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
 | `mobs/` | unit AI, kinds, spawner (off by default: `/mobs N`); `roshan.ts` Roshan in the Mid Boss pit and the Aegis (`/roshan`) |
 | `world/npcs.ts`, `world/lineup.ts` | the standing heroes: the lineup at mid (R talks, hold R plays that hero), where the player starts (`/mid`) |
 | `cinema/` | `/cinema`: clips (stage, cast, beats) played on a free camera, `lines.json` voice lines (built by `voice.mjs`), letterbox overlay; `/cinema epic` (2v2) and `/cinema 10` (5v5) staged battles on the mid bridge (`epic.ts`, `battle.ts`, `moves.ts`); `/cinema photo` (`/photo`) the group photo (`photo.ts`); `/cinema roshan` Invoker and friends against Roshan (`roshan.ts`) |
+| `bots/` | AI heroes playing their real kits: `hero.ts` (the brain), `rematch.ts` (`/rematch`: the cinema battles fought for real), `enemies.ts` (`/enemies`, `/allies`) |
+| `items/` | Dota items on the free item keys (`/buy`): Blink, BKB, Force, Eul's, Shiva's, Scythe, Dagon, Refresher |
+| `core/hits.ts` | `dealDamage` and hit filters (the Aegis, rematch toughness, BKB): the mod's own damage never reaches `onDamage` |
 | `test/selftest.ts`, `scripts/selftest.mjs` | headless bot test: Invoker's combos, then every other hero |
 | `hud/` | HUD pieces; `icons.ts` + generated `icons.gen.ts` (Dota icons) |
 | `scripts/icons.mjs` | compiles Dota ability icons into `content/images/` (never a web URL as an image src: the host refuses the whole HUD) |
@@ -73,4 +76,5 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
 - `status-effects`: stuns, slows, taunts, haste, dispels, debuff looks
 - `polish-hero`: the checklist that makes a hero as finished as the others
 - `cinema`: clips, shots, showcases, epic battles, each hero's battle kit
+- `ai-heroes`: AI heroes, the rematch, /enemies, Dota items, their headless tests
 - `project-docs`: where something learned belongs (skill, NOTES, CLAUDE.md, memory)

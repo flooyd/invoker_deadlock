@@ -77,6 +77,12 @@ export const invoker: HeroDefinition = {
   name: 'Invoker',
   keys: 'Fire: orbs · Quas 1 · Wex 2 · Exort 3 · Invoke 4 · cast Z / X · hold C: look around',
   baseHero: 'hero_gigawatt',
+  // The AI casts his combos straight from the list (no orb juggling), paced by each spell's cooldown.
+  ai: {
+    spells: combos.filter(([combo]) => combo !== 'QQW').map(([combo, s]) => ({ id: s.id, command: `cast ${combo}`, cooldown: s.cooldown, ultimate: combo === 'EEW' })),
+    melee: false,
+    range: 650,
+  },
   buttons: keys.quas | keys.wex | keys.exort | keys.invoke | keys.slot1 | keys.slot2,
   // Fire is watched for everyone but withheld per player (Player.blockInput),
   // so /invoker gun can hand Seven's gun back.

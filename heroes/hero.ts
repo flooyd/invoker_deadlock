@@ -29,6 +29,27 @@ export interface HeroDefinition {
   readonly look?: LookOptions
   /** create makes the hero's state for one player. */
   create(player: Player, look: Look | undefined): HeroInstance
+  /** ai is how an AI plays the hero (bots/): its spells and attack range. */
+  readonly ai?: AiKit
+}
+
+/** AiSpell is one spell an AI hero casts: by pressing its key, or by a /<hero> command (Invoker's combos). */
+export interface AiSpell {
+  readonly id: string
+  readonly press?: bigint
+  readonly command?: string
+  /** cooldown paces the AI even while /cooldowns is off. */
+  readonly cooldown: number
+  /** ultimate: held back at the start of a fight. */
+  readonly ultimate?: boolean
+}
+
+/** AiKit is what an AI needs to play a hero. */
+export interface AiKit {
+  readonly spells: readonly AiSpell[]
+  /** melee heroes walk up to their target; the others keep about range away. */
+  readonly melee: boolean
+  readonly range: number
 }
 
 /** HeroContext is what a hero gets each call. */

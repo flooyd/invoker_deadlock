@@ -17,9 +17,10 @@
 // shortened since the hero never actually dies). It expires after 5
 // minutes, as in Dota. Roshan comes back 3 minutes after he falls (Dota: 8
 // to 11), with roshan_spawn.
-import { after, damage, log, pawns, type Player, toast, type Vector, type WorldObject } from 'modlock'
+import { after, log, pawns, type Player, toast, type Vector, type WorldObject } from 'modlock'
 
 import { floorAt } from '../core/aim'
+import { dealDamage } from '../core/hits'
 import { now } from '../core/clock'
 import { dotaSound } from '../core/dotasound'
 import { dotaFx, dotaOnly, play, playIf } from '../core/dotafx'
@@ -74,7 +75,7 @@ export const aegisModel = declare(dotaModels.aegis.resource)
 function bash(t: Target, u: Unit): void {
   if (Math.random() >= 0.15) return
   stun(t.entity, 1.65)
-  damage({ victim: t.entity, attacker: u.npc.entity, amount: 50 })
+  dealDamage({ victim: t.entity, attacker: u.npc.entity, amount: 50, kind: 'attack' })
   playIf(roshanFx.bash, t.position, { parent: t.entity, seconds: 1.5 })
   sound(t.entity, roshanSound.bash)
 }
@@ -220,7 +221,7 @@ function slam(u: Unit, t: number): void {
     play(roshanFx.slam, at, { points: { 1: { x: 350, y: 350, z: 350 } }, seconds: 3 })
     soundAtPoint(at, roshanSound.slam, 3)
     for (const v of near(u, at, 350)) {
-      damage({ victim: v.entity, attacker: u.npc.entity, amount: 70 })
+      dealDamage({ victim: v.entity, attacker: u.npc.entity, amount: 70 })
       slow(v.entity, 4, 0.5)
     }
   })
@@ -240,11 +241,11 @@ function grab(u: Unit, prey: { player: Player; entity: number; position: Vector 
     const len = Math.hypot(away.x, away.y)
     const dir = len > 1 ? scale(away, 1 / len) : { x: 1, y: 0, z: 0 }
     sound(pawn.entity, roshanSound.throw)
-    prey.player.setVelocity({ x: dir.x * 900, y: dir.y * 900, z: 650 })
+    prey.player.teleport({ ...pawn.position, z: pawn.position.z + 6 }, pawn.eyeAngles, { x: dir.x * 900, y: dir.y * 900, z: 650 })
     after(1, () => {
       const p = prey.player.pawn()
       if (!p || p.health <= 0) return
-      damage({ victim: p.entity, attacker: u.npc.entity, amount: 200 })
+      dealDamage({ victim: p.entity, attacker: u.npc.entity, amount: 200 })
       sound(p.entity, roshanSound.throwImpact)
     })
   })
@@ -261,7 +262,7 @@ function roar(u: Unit, t: number): void {
     sound(u.puppet?.entity ?? u.npc.entity, roshanSound.roar)
     sound(u.puppet?.entity ?? u.npc.entity, roshanSound.roarLayer)
     for (const v of near(u, at, 600)) {
-      damage({ victim: v.entity, attacker: u.npc.entity, amount: 50 })
+      dealDamage({ victim: v.entity, attacker: u.npc.entity, amount: 50 })
       disarm(v.entity, 2)
     }
   })

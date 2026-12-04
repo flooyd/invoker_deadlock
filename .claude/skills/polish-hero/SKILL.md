@@ -66,7 +66,10 @@ signed off by the user, so leave them out of polish passes unless asked.
     `NO DAMAGE`, no `MISSING`. A spell whose second press does the work needs
     a `recasts` entry. Then `cinematest` (`cinema`): the rehearsal shows the
     hero's `errors 0`.
-12. **Write it down.** A NOTES.md section for the hero (what each spell does,
+12. **AI.** `simpleHero` gives the hero an AI kit by itself; a hand-written
+    hero sets `ai` (`heroes/hero.ts`, Invoker's is the example). Check it
+    with `rematchtest` or `/enemies <hero>` in game (`ai-heroes`).
+13. **Write it down.** A NOTES.md section for the hero (what each spell does,
     approximations, new core pieces, what's unverified), and the memory line.
 
 ## Telling the user

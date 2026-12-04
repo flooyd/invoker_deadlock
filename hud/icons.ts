@@ -21,3 +21,8 @@ export function cdnIcon(ability: string): string {
 export function dotaIcon(ability: string): string | undefined {
   return localIcons.has(ability) ? `file://{images}/{addon}/dota_${ability}.png` : undefined
 }
+
+/** dotaItemIcon is a Dota item's icon by its name without item_ (blink, black_king_bar), once scripts/icons.mjs has it. */
+export function dotaItemIcon(item: string): string | undefined {
+  return dotaIcon(`item_${item}`)
+}

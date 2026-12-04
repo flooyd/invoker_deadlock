@@ -245,16 +245,20 @@ export function Screen({
   note,
   prompt,
   caption,
+  items,
 }: {
   hud: Child
   kills: number
   note?: string
   prompt?: string
   caption?: string
+  /** items is the Dota items row (items/index.tsx). */
+  items?: Child
 }): UiElement {
   return (
     <panel style={{ width: '100%', height: '100%' }}>
       {hud}
+      {items ?? null}
       {prompt ? (
         <label
           style={{

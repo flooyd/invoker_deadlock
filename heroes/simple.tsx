@@ -179,6 +179,11 @@ export function simpleHero(o: SimpleHeroOptions): HeroDefinition {
     precacheHeroes: o.precacheHeroes ?? [o.baseHero],
     look: o.model === undefined ? undefined : typeof o.model === 'string' ? dotaLook(o.model) : o.model,
     create: (player, look) => new SimpleHero(o, keys, attack, player, look),
+    ai: {
+      spells: o.spells.flatMap((s, i) => (s.passive ? [] : [{ id: s.id, press: keys[i], cooldown: s.cooldown, ultimate: keys[i] === Buttons.ultimate }])),
+      melee: attack?.melee ?? false,
+      range: attack?.range ?? 700,
+    },
   }
 }
 

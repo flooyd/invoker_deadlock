@@ -1612,7 +1612,7 @@ my magics?" (`invo_failure_06`).
   `mobs/ai.ts`: a leashed unit only fights inside that range of its `home`
   and walks back when there's nobody). Bash on his blows (15%, +50, 1.65 s
   stun), Slam every 10 s (350, 70, 50% slow 4 s), Grab and Throw every 14 s
-  on a player within 300 (stun, then `setVelocity` flings them; 200 a second
+  on a player within 300 (stun, then a teleport with a velocity (a launch) flings them; 200 a second
   later), Revenge Roar once under half health (600, 50, 2 s disarm). Dota's
   particles: `roshan_bash`, `roshan_slam` (CP1 radius), `roshan_roar`,
   `roshan_spawn`, `roshan_death` (holds the Aegis starfall and spotlight).
@@ -1645,6 +1645,51 @@ my magics?" (`invo_failure_06`).
   Roshan's size against the heroes, whether the throw's `setVelocity`
   launch carries a hero (it's the documented launch call), the
   slam's CP1 radius, the Aegis prop's scale. Ask the user.
+
+## AI heroes, the live rematch, /enemies and Dota items (2026-12-04)
+
+The user asked, in this order: "Rematch the cinema battles for real", AI
+enemy heroes, Dota items. All three stand on one piece: an AI hero
+(`bots/hero.ts`), a bot playing one of the mod's heroes with its real
+kit. The `ai-heroes` skill has the procedures and pitfalls.
+
+- **AI hero.** `addBot` with the hero's base, the hero's `Look`, and the
+  hero's own instance; a brain drives it with `player.drive` and presses its
+  keys through `instance.input` (Fire, the spell keys) or `instance.command`
+  (Invoker's `cast <combo>`). `HeroDefinition.ai` holds the kit
+  (`simpleHero` fills it). Its aim is its own trace to the foe's chest.
+- **`/rematch [join] [heroes]`** plays the last `/cinema epic`, `/cinema
+  10` or `/cinema roshan` live: same heroes, same sides, from the film's
+  spots (`battleSpots` in epic.ts); gather, countdown, fight, the last side
+  standing wins, the bots leave 8 s later. After `/cinema roshan`: Invoker
+  and three at the pit's south mouth against the live Roshan, the two Dire
+  in the north tunnel until he's under half health (or 25 s), then they
+  blink in. `join`: you play the first Radiant hero.
+- **`/enemies`, `/allies [n] [heroes]`**: AI heroes on the Dire or your
+  side, 1400 ahead or beside you, that hunt within 4000, respawn at their
+  spot, and carry two random items each. `/bots` reports, `/bots off` clears.
+- **Items** (`items/`): Blink Dagger, Black King Bar, Force Staff, Eul's
+  Scepter, Shiva's Guard, Scythe of Vyse, Dagon 5, Refresher Orb, with
+  Dota's particles, sounds and icons (`dotaItemIcon`, the CDN's `items/`
+  folder via `scripts/icons.mjs`). On Item 1/2/4 (Z X V), whichever the hero
+  leaves free (Invoker: V only); Item 3 stays look-around. `/buy`, `/sell`,
+  `/items [cost on|off]` (free while off, the default).
+- **Black King Bar** is spell immunity in `core/status.ts`
+  (`spellImmune`: every status effect refuses it, and `dealDamage` drops
+  `kind: 'spell'` hits; `hurt` counts a source with "attack" in it as an
+  attack).
+- **Found on the way:** the mod's own `damage()` never reaches `onDamage`,
+  so the Aegis (on Roshan's scripted blows) and anything else that changes
+  hits must be a filter in `core/hits.ts` (`dealDamage`). Spells (`hurt`),
+  unit blows and Roshan now go through it.
+- **Tests:** `rematchtest` (a 2v2: about 20 s, every hero cast, all stayed
+  on the bridge), `rematchtest roshan` (Roshan about 30 s, the ambush at
+  21.6 s, Radiant won), `enemiestest` (both sides fought, died, came back;
+  items used at their cooldowns), `itemstest` (every item used; Dagon 800,
+  Shiva's 200 each, BKB immune, Blink 411).
+- Unverified: Force Staff's dash on a human (the test bot faced its base's
+  wall), Black King Bar's avatar and every item's look, whether AI heroes
+  get stuck on mid's geometry, how many bots the game takes (six joined in the tests; a 5v5 rematch needs ten).
 
 ## Breakages
 

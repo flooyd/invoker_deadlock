@@ -19,6 +19,8 @@ import {
   onSpawn,
   onStart,
   onWorld,
+  type DamageEvent,
+  toast,
   type Pawn,
   pawns,
   type Player,
@@ -73,6 +75,7 @@ import {
   wantedMobs,
 } from './mobs/spawner'
 import { selfTestFrame, selfTestHero, selfTestWorld } from './test/selftest'
+import { itemsTest } from './test/itemstest'
 import { rehearse } from './cinema/rehearsal'
 import { surveyStage } from './cinema/stage'
 import { creepReport, laneCreepsFrame, laneCreepsOn, setLaneCreeps } from './mobs/creeps'
@@ -80,6 +83,11 @@ import { aegisHolder, aegisSaves, forgetRoshan, pauseRoshan, roshan, roshanFrame
 import { cinemaAnchor, cinemaFrame, cinemaOverlay, CinemaScreen, clipById, clips, type EpicHero, epicClip, fights, filming, groupPhotoClip, type Hooks, type PhotoHero, roshanClip, showcaseClip, startCinema, stopCinema } from './cinema'
 import { aimedHero, forgetStandees, holdToPlay, npcHud, onFloor, placeStandees, removeStandees, setPlayedHeroes, setStandees, standeesFrame, talkKeys, talkTo, voiceTest } from './world/npcs'
 import { playerStart, type Spot, startsAtMid } from './world/lineup'
+import { addHitFilter } from './core/hits'
+import { buy, forgetItemEffects, forgetItems, ItemBar, itemButtons, itemCost, itemList, itemsDamaged, itemsInput, sell } from './items'
+import { aiDamaged, aiHeroesFrame, aiHeroes, aiIncoming, aiOutgoing, forgetAiHeroes } from './bots/hero'
+import { addSquad, clearSquad, forgetSquads, squadHeroes, squadReport } from './bots/enemies'
+import { type Film, forgetRematch, rematchFrame, rematchHeroes, rematchReport, rematchToughness, startRematch, stopRematch } from './bots/rematch'
 
 const playerTeam = 2
 
@@ -130,7 +138,7 @@ setStandees(heroes.flatMap((h) => {
   return model ? [{ id: h.id, name: h.name, model }] : []
 }))
 
-const allButtons = heroes.reduce((bits, h) => bits | h.buttons, lookKey)
+const allButtons = heroes.reduce((bits, h) => bits | h.buttons, lookKey | itemButtons)
 // talkKeys (R) talk to the standing NPCs; blocked, so the hero doesn't reload.
 const watchedButtons = heroes.reduce((bits, h) => bits | h.buttons | (h.watch ?? 0n), allButtons | talkKeys)
 /** selfTest runs test/selftest.ts: modlock dev --no-game -- selftest */
@@ -139,13 +147,19 @@ let selfTest = false
 onStart((args) => {
   selfTest = args.includes('selftest')
   // The headless checks run without the lane creeps at mid (they'd be in every bot's way).
-  if (selfTest || args.includes('survey') || args.includes('cinematest')) {
+  if (selfTest || args.includes('survey') || args.includes('cinematest') || args.includes('rematchtest') || args.includes('enemiestest') || args.includes('itemstest')) {
     setLaneCreeps(false)
     setRoshanWanted(false)
   }
   // modlock dev --no-game -- survey: log the floors around mid (cinema/stage.ts).
   if (args.includes('survey')) after(3, () => surveyStage())
   if (args.includes('cinematest')) after(3, () => (args.includes('photo') ? photoTest() : cinemaTest()))
+  // modlock dev --no-game -- rematchtest: a live 2v2 rematch of AI heroes; logs each one every 4 s.
+  if (args.includes('rematchtest')) after(3, () => rematchTest(args.includes('roshan')))
+  // modlock dev --no-game -- enemiestest: a stand-in player bot, two AI allies and two AI enemies; logs them every 5 s.
+  if (args.includes('enemiestest')) after(3, () => enemiesTest())
+  // modlock dev --no-game -- itemstest: a bot uses every Dota item at a brute.
+  if (args.includes('itemstest')) after(3, () => itemsTest(after, now))
   // modlock dev --no-game -- creepstest: a bot joins (creeps wait for a living player); report the creeps fighting.
   if (args.includes('creepstest')) {
     after(3, () => log('[creepstest] bot', addBot({ name: 'CreepBot', team: playerTeam, hero: defaultHero.baseHero }) ? 'joined' : 'refused'))
@@ -177,6 +191,10 @@ onWorld((map) => {
   clearMap()
   forgetAllUnits()
   forgetRoshan()
+  forgetAiHeroes()
+  forgetSquads()
+  forgetRematch()
+  forgetItemEffects()
   forgetStandees()
   forgetAll()
   forgetSpeakers()
@@ -251,6 +269,7 @@ onPlayerLeave(({ connection }) => {
   seat.look?.detach()
   seat.view.stop()
   forgetControl(connection.player)
+  forgetItems(connection.player)
   seats.delete(connection.player.slot)
 })
 
@@ -407,8 +426,10 @@ onFrame((frame) => {
   runSpawner()
   laneCreepsFrame(t)
   roshanFrame(t)
+  aiHeroesFrame(t, step)
+  rematchFrame(t)
   if (selfTest) selfTestFrame(t)
-  setPlayedHeroes([...seats.values()].map((s) => s.def.id))
+  setPlayedHeroes([...seats.values()].map((s) => s.def.id).concat(rematchHeroes(), squadHeroes()))
   for (const { player, pawn } of pawns()) {
     const seat = seatOf(player)
     if (!seat) continue
@@ -443,6 +464,7 @@ onFrame((frame) => {
           hud: seat.instance.hud(player, pawn, t),
           kills: seat.kills,
           note: cooldownRules.off ? 'NO COOLDOWNS  (/cooldowns on)' : undefined,
+          items: ItemBar({ player, def: seat.def }),
           ...npcHud(player, t, seat.holdTalk ? (t - seat.holdTalk.since) / holdToPlay : 0),
         }),
       )
@@ -471,11 +493,31 @@ onInput((player, rawPressed, rawReleased) => {
   if (pressed & lookKey) seat.look?.lookAround(true, pawn, now())
   if (released & lookKey) seat.look?.lookAround(false, pawn, now())
   seat.instance.input(contextFor(seat, pawn), pressed, released)
+  // Dota items on the item keys the hero leaves free (items/).
+  itemsInput(player, seat.def, seat.instance, contextFor(seat, pawn), pressed, (text) => toast(player, text, 1.5))
 })
 
+// The mod's own hits (core/hits.ts) pass the same two rules as the game's:
+// a rematch hero takes its share, and the Aegis cancels a lethal blow.
+addHitFilter((victim, amount) => amount * rematchToughness(victim))
+addHitFilter((victim, amount) => (aegisSaves(victim, amount) ? 0 : amount))
+
 onDamage((hit) => {
+  // Rematch heroes take a share of each hit (bots/rematch.ts: Dota's health).
+  const tough = rematchToughness(hit.victim)
+  const r = changeHit(hit)
+  if (tough === 1) return r
+  return { amount: (r?.amount ?? hit.amount) * tough }
+})
+
+function changeHit(hit: DamageEvent): { amount: number } | undefined {
   // The Aegis of the Immortal spends itself on its holder's lethal hit (mobs/roshan.ts).
   if (aegisSaves(hit.victim, hit.amount)) return { amount: 0 }
+  // AI heroes' own kits (bots/hero.ts): their shields, their gun hits.
+  const aiIn = aiIncoming(hit, now())
+  if (aiIn !== undefined) return { amount: aiIn }
+  const aiOut = aiOutgoing(hit, now())
+  if (aiOut !== undefined) return { amount: aiOut }
   // Hits our heroes take: shields and invulnerability (Phase Shift, Meat Shield).
   for (const seat of seats.values()) {
     const pawn = seat.player.pawn()
@@ -491,18 +533,31 @@ onDamage((hit) => {
     return amount === undefined ? undefined : { amount }
   }
   return undefined
-})
+}
 
 onDamaged((hit) => {
   noteHit(hit.attacker)
   const t = now()
   for (const seat of seats.values()) seat.instance.damaged?.(hit, t)
+  aiDamaged(hit, t)
+  itemsDamaged(hit)
   if (selfTest) selfTestHero()?.damaged?.(hit, t)
 })
 
 onKill((kill) => {
   const unit = unitOf(kill.victim)
   noteDeath(kill.victim)
+  // An AI hero down: the player who did it counts the kill.
+  if (aiHeroes().some((h) => h.pawn?.entity === kill.victim)) {
+    for (const seat of seats.values()) {
+      const pawn = seat.player.pawn()
+      if ((pawn && pawn.entity === kill.attacker) || kill.attackerPlayer?.slot === seat.player.slot) {
+        seat.kills++
+        speak(pawn?.entity, seat.def.id, 'kill', 0.6)
+      }
+    }
+    return
+  }
   if (selfTest && unit) log('[selftest] killed', unit.kind.id)
   if (!unit || unit.team !== mobTeam) return
   noteMobKill()
@@ -529,7 +584,7 @@ command('help', (player) => {
   reply(player, def === defaultHero
     ? '/combos  /invoker refresh|give EEE|cast EEE|gun|orb|orbs [q|w|e|orbit|attach|off]'
     : `/${def.id} refresh|cast <1-5>|attack`)
-  reply(player, `/hero <id> (${heroes.map((h) => h.id).join(', ')})  /cinema [hero|epic h1 h2 h3 h4|10|roshan|photo|off]  /photo  /creeps on|off  /roshan [here|off]  /tab  /dmg [reset]  /cooldowns on|off  /cam <back> <up>|center|narrow|reset|off  /mobs N  /spawn trooper|neutral|gangster|brute`)
+  reply(player, `/hero <id> (${heroes.map((h) => h.id).join(', ')})  /cinema [hero|epic h1 h2 h3 h4|10|roshan|photo|off]  /photo  /creeps on|off  /roshan [here|off]  /buy <item>  /sell <item>  /items  /rematch [join|off]  /enemies [n|heroes|off]  /allies [n|heroes|off]  /bots [off]  /tab  /dmg [reset]  /cooldowns on|off  /cam <back> <up>|center|narrow|reset|off  /mobs N  /spawn trooper|neutral|gangster|brute`)
   reply(player, '/iscale 0.4  /iyaw 0  /anim <sequence>  /freelook  /look off|on|face|state|parent  /ai hybrid|script|native  /addspawn  /spawns [clear]  /where  /npcs reset  /voicetest (aim at an NPC)   R near a standing hero: talk, hold R: play it')
 })
 
@@ -662,6 +717,7 @@ function runCinema(player: Player, args: string): void {
       return
     }
     log('[cinema] epic:', picked.map((h) => h.id).join(', '))
+    lastFilm = { kind: 'epic', heroes: picked }
     const failed = startCinema(player, epicClip(picked), cinemaHooks(seat), now(), here, wait)
     if (failed) {
       log('[cinema]', failed)
@@ -687,6 +743,134 @@ function runCinema(player: Player, args: string): void {
   }
 }
 
+/** rematchTest (modlock dev --no-game -- rematchtest [roshan]) runs a rematch with no players and logs it. */
+function rematchTest(atRoshan: boolean): void {
+  resetTally()
+  const picked = epicHeroes(atRoshan ? ['invoker', 'pudge', 'juggernaut', 'lion', 'axe', 'sniper'] : ['pudge', 'lion', 'juggernaut', 'sniper'], atRoshan ? 6 : 4)
+  if (typeof picked === 'string') return log('[rematchtest]', picked)
+  if (atRoshan) setRoshanWanted(true)
+  const film: Film = atRoshan ? { kind: 'roshan', invoker: picked[0], others: picked.slice(1) } : { kind: 'epic', heroes: picked }
+  log('[rematchtest] start', startRematch(film, now()) ?? 'ok')
+  for (let s = 4; s <= 80; s += 4) {
+    after(s, () => {
+      log('[rematchtest]', `${s}s`, rematchReport())
+      for (const h of aiHeroes()) log('[rematchtest]  ', h.describe())
+      const r = roshan()
+      if (r) log('[rematchtest]   roshan hp', r.npc.read()?.health)
+    })
+  }
+  after(82, () => {
+    for (const line of tallyReport()) log('[rematchtest] dmg', line)
+    log('[rematchtest] done')
+  })
+}
+
+function enemiesTest(): void {
+  resetTally()
+  const stand = addBot({ name: 'StandIn', team: playerTeam, hero: defaultHero.baseHero })
+  if (!stand) return log('[enemiestest] bot refused')
+  after(6, () => {
+    log('[enemiestest] allies:', addSquad('allies', stand, ['2', 'pudge', 'lion']))
+    log('[enemiestest] enemies:', addSquad('enemies', stand, ['2', 'axe', 'sniper']))
+  })
+  for (let s = 11; s <= 61; s += 5) {
+    after(s, () => {
+      log('[enemiestest]', `${s}s`, squadReport())
+      for (const h of aiHeroes()) log('[enemiestest]  ', h.describe(), 'deaths', h.deaths)
+    })
+  }
+  after(63, () => {
+    for (const line of tallyReport()) log('[enemiestest] dmg', line)
+    log('[enemiestest] removed', clearSquad())
+  })
+}
+
+/** lastFilm is the last battle the cinema played (/rematch plays it live). */
+let lastFilm: Film | undefined
+
+// /rematch [join] [heroes...]: the last cinema battle fought for real by AI
+// heroes with their real kits (bots/rematch.ts); join: you play the first
+// Radiant hero. Named heroes make a new 2v2 (ten: a 5v5). /rematch off ends it.
+command('rematch', (player, args) => {
+  const seat = seatOf(player)
+  if (!seat) return
+  const words = args.trim().toLowerCase().split(/\s+/).filter((w) => w !== '')
+  if (words[0] === 'off' || words[0] === 'stop') {
+    reply(player, stopRematch('/rematch off') ? 'Rematch over' : 'No rematch')
+    return
+  }
+  if (words[0] === 'status') {
+    reply(player, rematchReport())
+    return
+  }
+  const join = words[0] === 'join'
+  const named = words.filter((w) => w !== 'join')
+  let film = lastFilm
+  if (named.length || !film) {
+    const picked = epicHeroes(named, named.length > 4 ? 10 : 4)
+    if (typeof picked === 'string') {
+      reply(player, picked.replaceAll('/cinema epic', '/rematch'))
+      return
+    }
+    film = { kind: 'epic', heroes: picked }
+  }
+  const why = startRematch(film, now(), join ? { player, takeOver: (id, spot) => joinAs(seat, id, { at: spot.position, yaw: spot.yaw }) } : undefined)
+  reply(player, why ?? `Rematch! ${join ? 'You fight as the first Radiant hero. ' : ''}The heroes are joining; the fight starts after a countdown. /rematch off ends it.`)
+})
+
+/** joinAs makes the player a hero at a spot (the rematch's first Radiant hero); a reason when it can't. */
+function joinAs(seat: Seat, id: string, spot: Spot): string | undefined {
+  const def = heroById(id)
+  if (!def) return `No hero ${id}`
+  if (def !== seat.def) {
+    const said = switchHero(seat, def)
+    if (!said.startsWith('Now playing')) return said
+  }
+  if (alive(seat.player.pawn()) && def.baseHero === seat.def.baseHero && toMid(seat.player, spot)) return undefined
+  seat.arrival = spot
+  seat.toMid = undefined
+  return undefined
+}
+
+// /buy <item>, /sell <item>, /items [cost on|off]: Dota items on the item
+// keys the hero leaves free (items/): Blink Dagger, Black King Bar, Force
+// Staff, Eul's Scepter, Shiva's Guard, Scythe of Vyse, Dagon, Refresher Orb.
+command('buy', (player, args) => {
+  const seat = seatOf(player)
+  if (seat) reply(player, buy(player, seat.def, args))
+})
+command('sell', (player, args) => reply(player, sell(player, args)))
+command('items', (player, args) => {
+  const word = args.trim().toLowerCase()
+  if (word === 'cost on' || word === 'cost off') itemCost.on = word === 'cost on'
+  for (const line of itemList()) reply(player, line)
+  reply(player, `/buy <item> puts it on a free item key (Z X V). Buying ${itemCost.on ? 'costs souls' : 'is free'} (/items cost on|off).`)
+})
+
+// /enemies [n] [heroes...], /allies [n] [heroes...]: AI heroes that fight with
+// their real kits and come back when they die (bots/enemies.ts). off: send
+// them away; /bots: who is in, /bots off: everyone away.
+command('enemies', (player, args) => squadCommand(player, 'enemies', args))
+command('allies', (player, args) => squadCommand(player, 'allies', args))
+command('bots', (player, args) => {
+  if (args.trim() === 'off') {
+    const n = clearSquad()
+    const r = stopRematch('/bots off')
+    reply(player, `${n} AI heroes sent away${r ? ', rematch over' : ''}`)
+    return
+  }
+  reply(player, `${squadReport()} Rematch: ${rematchReport()}`)
+})
+
+function squadCommand(player: Player, side: 'enemies' | 'allies', args: string): void {
+  const words = args.trim().toLowerCase().split(/\s+/).filter((w) => w !== '')
+  if (words[0] === 'off') {
+    reply(player, `${clearSquad(side)} ${side} sent away`)
+    return
+  }
+  reply(player, addSquad(side, player, words))
+}
+
 /**
  * startRoshanFilm starts /cinema roshan: Invoker always (he opens on
  * Roshan's Linken's Sphere), then the heroes named, the rest at random,
@@ -698,6 +882,7 @@ function startRoshanFilm(player: Player, hooks: Hooks, named: readonly string[],
   const others = epicHeroes(named.filter((w) => w !== 'invoker'), 5, ['invoker'])
   if (typeof others === 'string') return others.replace('/cinema epic takes four heroes: the first two are Radiant, the last two Dire', '/cinema roshan takes up to five heroes besides Invoker: three Radiant, then two Dire')
   log('[cinema] roshan: invoker,', others.map((h) => h.id).join(', '))
+  lastFilm = { kind: 'roshan', invoker: invoker[0], others }
   // The live Roshan leaves his pit while the film's Roshan is in it.
   const filmHooks: Hooks = {
     ...hooks,
