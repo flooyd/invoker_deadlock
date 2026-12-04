@@ -38,6 +38,7 @@ export const dotaAttacks: Readonly<Record<string, DotaAttackData>> = {
   legion_commander: {melee: true, damage: 60, rate: 1.7, point: 0.46, range: 150, projectileSpeed: 900},
   lion: {melee: false, damage: 51, rate: 1.7, point: 0.43, range: 600, projectile: "particles/units/heroes/hero_lion/lion_base_attack.vpcf", projectileSpeed: 900},
   marci: {melee: true, damage: 60, rate: 1.7, point: 0.3, range: 150, projectileSpeed: 0},
+  meepo: {melee: true, damage: 49, rate: 1.7, point: 0.38, range: 150, projectileSpeed: 900},
   necrolyte: {melee: false, damage: 51, rate: 1.7, point: 0.3, range: 500, projectile: "particles/units/heroes/hero_necrolyte/necrolyte_base_attack.vpcf", projectileSpeed: 1200},
   puck: {melee: false, damage: 49, rate: 1.7, point: 0.5, range: 550, projectile: "particles/units/heroes/hero_puck/puck_base_attack.vpcf", projectileSpeed: 900},
   pudge: {melee: true, damage: 73, rate: 1.7, point: 0.5, range: 175, projectileSpeed: 0},

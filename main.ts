@@ -33,6 +33,7 @@ import { aim } from './core/aim'
 import { View, defaultView, narrowBy } from './core/camera'
 import { dt, now, tickClock } from './core/clock'
 import { cooldownRules } from './core/cooldowns'
+import { followTab, forgetControl, switchUnit } from './core/control'
 import { addTicker, clearTickers, declaredResources, runTickers } from './core/effects'
 import { precachedModels, worldLoaded } from './core/resident'
 import { PressFilter } from './core/keys'
@@ -75,7 +76,8 @@ import { selfTestFrame, selfTestHero, selfTestWorld } from './test/selftest'
 import { rehearse } from './cinema/rehearsal'
 import { surveyStage } from './cinema/stage'
 import { creepReport, laneCreepsFrame, laneCreepsOn, setLaneCreeps } from './mobs/creeps'
-import { cinemaAnchor, cinemaFrame, cinemaOverlay, CinemaScreen, clipById, clips, type EpicHero, epicClip, fights, filming, groupPhotoClip, type Hooks, type PhotoHero, showcaseClip, startCinema, stopCinema } from './cinema'
+import { aegisHolder, aegisSaves, forgetRoshan, pauseRoshan, roshan, roshanFrame, setRoshanWanted, summonRoshan } from './mobs/roshan'
+import { cinemaAnchor, cinemaFrame, cinemaOverlay, CinemaScreen, clipById, clips, type EpicHero, epicClip, fights, filming, groupPhotoClip, type Hooks, type PhotoHero, roshanClip, showcaseClip, startCinema, stopCinema } from './cinema'
 import { aimedHero, forgetStandees, holdToPlay, npcHud, onFloor, placeStandees, removeStandees, setPlayedHeroes, setStandees, standeesFrame, talkKeys, talkTo, voiceTest } from './world/npcs'
 import { playerStart, type Spot, startsAtMid } from './world/lineup'
 
@@ -137,7 +139,10 @@ let selfTest = false
 onStart((args) => {
   selfTest = args.includes('selftest')
   // The headless checks run without the lane creeps at mid (they'd be in every bot's way).
-  if (selfTest || args.includes('survey') || args.includes('cinematest')) setLaneCreeps(false)
+  if (selfTest || args.includes('survey') || args.includes('cinematest')) {
+    setLaneCreeps(false)
+    setRoshanWanted(false)
+  }
   // modlock dev --no-game -- survey: log the floors around mid (cinema/stage.ts).
   if (args.includes('survey')) after(3, () => surveyStage())
   if (args.includes('cinematest')) after(3, () => (args.includes('photo') ? photoTest() : cinemaTest()))
@@ -171,6 +176,7 @@ onWorld((map) => {
   worldLoaded()
   clearMap()
   forgetAllUnits()
+  forgetRoshan()
   forgetStandees()
   forgetAll()
   forgetSpeakers()
@@ -206,6 +212,8 @@ function seatOf(player: Player): Seat | undefined {
     spawns: 0,
   }
   seats.set(player.slot, seat)
+  // Tab (the scoreboard action) switches to the hero's copies: Meepo's clones, Tempest Double.
+  followTab(player)
   return seat
 }
 
@@ -242,6 +250,7 @@ onPlayerLeave(({ connection }) => {
   seat.instance.dispose()
   seat.look?.detach()
   seat.view.stop()
+  forgetControl(connection.player)
   seats.delete(connection.player.slot)
 })
 
@@ -397,6 +406,7 @@ onFrame((frame) => {
   runUnits(step)
   runSpawner()
   laneCreepsFrame(t)
+  roshanFrame(t)
   if (selfTest) selfTestFrame(t)
   setPlayedHeroes([...seats.values()].map((s) => s.def.id))
   for (const { player, pawn } of pawns()) {
@@ -464,6 +474,8 @@ onInput((player, rawPressed, rawReleased) => {
 })
 
 onDamage((hit) => {
+  // The Aegis of the Immortal spends itself on its holder's lethal hit (mobs/roshan.ts).
+  if (aegisSaves(hit.victim, hit.amount)) return { amount: 0 }
   // Hits our heroes take: shields and invulnerability (Phase Shift, Meat Shield).
   for (const seat of seats.values()) {
     const pawn = seat.player.pawn()
@@ -513,11 +525,11 @@ function reply(player: Player, text: string): void {
 
 command('help', (player) => {
   const def = seats.get(player.slot)?.def ?? defaultHero
-  reply(player, `${def.name}: ${def.keys ?? ''}`)
+  reply(player, `${def.name}: ${def.keys ?? ''}  · Tab: switch to your next unit (Meepo's clones, Tempest Double, phantasms)`)
   reply(player, def === defaultHero
     ? '/combos  /invoker refresh|give EEE|cast EEE|gun|orb|orbs [q|w|e|orbit|attach|off]'
     : `/${def.id} refresh|cast <1-5>|attack`)
-  reply(player, `/hero <id> (${heroes.map((h) => h.id).join(', ')})  /cinema [hero|epic h1 h2 h3 h4|10|photo|off]  /photo  /creeps on|off  /dmg [reset]  /cooldowns on|off  /cam <back> <up>|center|narrow|reset|off  /mobs N  /spawn trooper|neutral|gangster|brute`)
+  reply(player, `/hero <id> (${heroes.map((h) => h.id).join(', ')})  /cinema [hero|epic h1 h2 h3 h4|10|roshan|photo|off]  /photo  /creeps on|off  /roshan [here|off]  /tab  /dmg [reset]  /cooldowns on|off  /cam <back> <up>|center|narrow|reset|off  /mobs N  /spawn trooper|neutral|gangster|brute`)
   reply(player, '/iscale 0.4  /iyaw 0  /anim <sequence>  /freelook  /look off|on|face|state|parent  /ai hybrid|script|native  /addspawn  /spawns [clear]  /where  /npcs reset  /voicetest (aim at an NPC)   R near a standing hero: talk, hold R: play it')
 })
 
@@ -546,6 +558,11 @@ function switchHero(seat: Seat, def: HeroDefinition, quiet = false): string {
   if (!quiet) seat.player.announce(def.name, '/help for keys')
   return `Now playing ${def.name}`
 }
+
+command('tab', (player) => {
+  const why = switchUnit(player)
+  if (why) reply(player, why)
+})
 
 command('hero', (player, args) => {
   const seat = seatOf(player)
@@ -601,6 +618,8 @@ function cinemaHooks(seat: Seat, becomes?: HeroDefinition): Hooks {
 // battle on the Patron's plaza (cinema/epic.ts); the first two are Radiant.
 // /cinema 10 [heroes]: the same with ten, five a side. Missing heroes are
 // picked at random.
+// /cinema roshan [heroes]: Invoker and three more Radiant against Roshan in
+// his pit under the bridge, two Dire ambushing them (cinema/roshan.ts).
 command('cinema', (player, args) => runCinema(player, args))
 // /photo and /group photo: the group photo (/cinema photo).
 command('photo', (player, args) => runCinema(player, `photo ${args}`))
@@ -626,6 +645,12 @@ function runCinema(player: Player, args: string): void {
   if (words[0] === 'group') words.shift()
   if (words[0] === 'photo') {
     const failed = startPhoto(player, cinemaHooks(seat), wait)
+    if (failed) reply(player, failed)
+    return
+  }
+  // /cinema roshan [heroes...]: Invoker and three more against Roshan, two Dire ambushing.
+  if (words[0] === 'roshan') {
+    const failed = startRoshanFilm(player, cinemaHooks(seat), words.slice(1).filter((w) => w !== 'here' && !Number.isFinite(Number(w))), here, wait)
     if (failed) reply(player, failed)
     return
   }
@@ -662,6 +687,31 @@ function runCinema(player: Player, args: string): void {
   }
 }
 
+/**
+ * startRoshanFilm starts /cinema roshan: Invoker always (he opens on
+ * Roshan's Linken's Sphere), then the heroes named, the rest at random,
+ * three more Radiant then two Dire. A string is why it couldn't.
+ */
+function startRoshanFilm(player: Player, hooks: Hooks, named: readonly string[], here = false, wait?: number): string | undefined {
+  const invoker = epicHeroes(['invoker'], 1)
+  if (typeof invoker === 'string') return invoker
+  const others = epicHeroes(named.filter((w) => w !== 'invoker'), 5, ['invoker'])
+  if (typeof others === 'string') return others.replace('/cinema epic takes four heroes: the first two are Radiant, the last two Dire', '/cinema roshan takes up to five heroes besides Invoker: three Radiant, then two Dire')
+  log('[cinema] roshan: invoker,', others.map((h) => h.id).join(', '))
+  // The live Roshan leaves his pit while the film's Roshan is in it.
+  const filmHooks: Hooks = {
+    ...hooks,
+    begin: (p) => (pauseRoshan(true), hooks.begin?.(p)),
+    end: (p) => (pauseRoshan(false), hooks.end?.(p)),
+  }
+  const failed = startCinema(player, roshanClip(invoker[0], others), filmHooks, now(), here, wait)
+  if (failed) {
+    pauseRoshan(false)
+    log('[cinema]', failed)
+  }
+  return failed
+}
+
 /** startPhoto starts the group photo: every hero with a Dota model, posed on the bridge. A string is why it couldn't. */
 function startPhoto(player: Player, hooks: Hooks, wait?: number): string | undefined {
   const posed = heroes
@@ -682,7 +732,7 @@ function startPhoto(player: Player, hooks: Hooks, wait?: number): string | undef
  * than count (four, or ten for /cinema 10) are made up at random, each hero
  * once while there are enough. A string is why it couldn't.
  */
-function epicHeroes(words: readonly string[], count = 4): EpicHero[] | string {
+function epicHeroes(words: readonly string[], count = 4, without: readonly string[] = []): EpicHero[] | string {
   const playable = (def: HeroDefinition | undefined): EpicHero | undefined => {
     const model = def && catalogueName(def.look?.model)
     return def && model && fights(def.id) ? { id: def.id, name: def.name, model } : undefined
@@ -702,8 +752,8 @@ function epicHeroes(words: readonly string[], count = 4): EpicHero[] | string {
     }
   }
   if (unknown.length) return `No hero "${unknown.join(' ')}" for /cinema epic. Heroes: ${heroes.filter((h) => playable(h)).map((h) => h.id).join(', ')}`
-  if (picked.length > count) return count === 4 ? '/cinema epic takes four heroes: the first two are Radiant, the last two Dire' : '/cinema 10 takes up to ten heroes: the first five are Radiant'
-  const pool = heroes.map(playable).filter((h): h is EpicHero => h !== undefined)
+  if (picked.length > count) return count !== 10 ? '/cinema epic takes four heroes: the first two are Radiant, the last two Dire' : '/cinema 10 takes up to ten heroes: the first five are Radiant'
+  const pool = heroes.map(playable).filter((h): h is EpicHero => h !== undefined && !without.includes(h.id))
   while (picked.length < count && pool.length) {
     const fresh = pool.filter((h) => !picked.some((p) => p.id === h.id))
     const from = fresh.length ? fresh : pool
@@ -813,11 +863,23 @@ function epicTest(bot: Player, hooks: Hooks, count: 4 | 10 = 4): void {
       after(1, () => epicTest(bot, hooks, 10))
       return false
     }
+    after(1, () => roshanTest(bot, hooks))
+    return false
+  })
+}
+
+/** roshanTest plays /cinema roshan on the bot (it must end by itself), then rehearses every hero's moves. */
+function roshanTest(bot: Player, hooks: Hooks): void {
+  const t0 = now()
+  const failed = startRoshanFilm(bot, hooks, [], false, 1)
+  if (failed) return log('[cinematest] roshan:', failed)
+  addTicker((t) => {
+    cinemaFrame(bot, t)
+    if (filming(bot)) return true
+    log('[cinematest] roshan ended by itself after', (t - t0).toFixed(1), 's')
     const pawn = bot.pawn()
     const at = pawn ? { x: pawn.position.x - 2000, y: pawn.position.y, z: pawn.position.z } : { x: -2200, y: -1500, z: 376 }
-    after(1, () =>
-      rehearse(at, 90, (id) => catalogueName(heroById(id)?.look?.model), () => log('[cinematest] all done')),
-    )
+    after(1, () => rehearse(at, 90, (id) => catalogueName(heroById(id)?.look?.model), () => log('[cinematest] all done')))
     return false
   })
 }
@@ -1018,6 +1080,23 @@ command('addspawn', (player) => {
 command('spawns', (player, args) => {
   if (args.trim() === 'clear') clearSpots()
   reply(player, `${spotCount()} saved spawn points` + (spotCount() === 0 ? ' (mobs use a ring around you)' : ''))
+})
+
+// /roshan [on|off|here]: Roshan in the Mid Boss pit under the bridge (mobs/roshan.ts),
+// on by default; here puts him in front of you. He drops the Aegis.
+command('roshan', (player, args) => {
+  const word = args.trim().toLowerCase()
+  if (word === 'off') {
+    setRoshanWanted(false)
+    reply(player, 'Roshan is gone (/roshan brings him back)')
+    return
+  }
+  setRoshanWanted(true)
+  const pawn = player.pawn()
+  const at = word === 'here' && alive(pawn) ? add(pawn.position, scale(flat(forward(pawn.eyeAngles)), 500)) : undefined
+  const why = word === '' && roshan() ? undefined : summonRoshan(at)
+  const holder = aegisHolder()
+  reply(player, why ?? `Roshan ${at ? 'stands before you' : 'waits in the Mid Boss pit under the bridge'}${holder !== undefined ? ' (the Aegis is held)' : ''}. /roshan off sends him away.`)
 })
 
 // /creeps on|off: the Dota lane creeps fighting at mid (mobs/creeps.ts), on by default.

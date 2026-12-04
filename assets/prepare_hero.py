@@ -239,7 +239,7 @@ def main():
         sys.exit(f"no .vmdl files in {folder}")
     base = next((m for m in found if m["path"].stem == hero), None) or max(found, key=lambda m: m["anims"])
     parts, units, props = [], [], []
-    variant = re.compile(r"arcana|persona|refit|immortal|deathsim|pedestal|diretide|_original\b|_alt\b|ti\d", re.I)
+    variant = re.compile(r"arcana|persona|refit|immortal|deathsim|pedestal|diretide|_original\b|_alt\b|ti\d|_hat_fx\b", re.I)
     for m in found:
         if m is base:
             continue

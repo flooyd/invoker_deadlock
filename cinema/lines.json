@@ -34,5 +34,23 @@
     "hero": "puck",
     "file": "puck_spawn_02",
     "text": "In your tongue I am known as Puck."
+  },
+  "invoker_mix": {
+    "hero": "invoker",
+    "file": "invo_failure_06",
+    "text": "Did I mix my magics?",
+    "why": "/cinema roshan: his Cold Snap bounces off Roshan's Linken's Sphere (the user asked for this line there)."
+  },
+  "invoker_immortality": {
+    "hero": "invoker",
+    "file": "invo_immort_01",
+    "text": "Immortality!",
+    "why": "/cinema roshan: Invoker takes the Aegis of the Immortal."
+  },
+  "roshan_fallen": {
+    "hero": "announcer",
+    "file": "announcer_roshan_fallen_rad",
+    "text": "Roshan has fallen to the Radiant!",
+    "why": "/cinema roshan: Dota's announcer as Roshan dies."
   }
 }

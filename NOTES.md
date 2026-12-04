@@ -1532,6 +1532,120 @@ has Dota's numbers and what differs.
   and phantasms (their models riding units), invisibility on Shadow Walk,
   Reality Rift's pull on a hero, the six in `/cinema epic`.
 
+## Meepo, and Tab switches units (2026-12-04)
+
+Built with `assets/build.ps1 meepo` (nothing was running, so it mounted).
+Each spell's header has Dota's numbers and what differs.
+
+- **Divided We Stand is passive, as in Dota.** Three clones
+  (`mobs/kinds.ts` `meepoClone`: his model, swing, 900 health, 65 damage =
+  his 49 + Ransack's 16) appear on his first frame and again after each
+  respawn; they leave when he dies. Ability 4 calls back fallen ones (30 s).
+  Not ported: "if any Meepo dies, they all die" (a clone the AI walks into
+  a fight would kill the player), shared items, separate cooldowns.
+- **Clones' AI**: they fight the nearest enemy, walk back to him when none
+  is near (`followsOwner`, new in `mobs/ai.ts`), throw their own Earthbind
+  every 10 s at an enemy within 800 (`divided_we_stand.ts` frame, via
+  `throwNet`), and pop back beside him if 3500 behind.
+- **Poof** always takes every clone along (Dota's alt-cast): the Meepo
+  nearest the crosshair is the destination (himself if he is nearest), each
+  Meepo deals 140 in 400 where it leaves and where it lands (once for a
+  self-poof). Clones are rooted and loop `poof_anim` while he channels.
+- **Ransack** heals every *other* Meepo (current Dota text), so with no
+  clones it only adds damage. A clone's hit calls `ransackHit` from its
+  kind's `onHit` (kinds.ts imports heroes/meepo/spells/ransack.ts; that file
+  must not import kinds.ts).
+- **Earthbind's projectile** (`meepo_earthbind_projectile_fx`) steers
+  itself: CP1/CP4 a marker on the landing spot, CP2.x the speed (857). The
+  net on each rooted unit is `meepo_earthbind` (`Marks`, CP0 only).
+  `meepo_divide_we_stand` is the same kind of projectile, flown with
+  `homing` (team -1, an ally) from him to each new clone.
+- **Tab** (`core/control.ts`): `followAction(player, 'scoreboard')` hears
+  Tab on whatever key it is bound to; it swaps the player with their next
+  `controllable` unit (Meepo's clones, Tempest Double, phantasms): positions,
+  facing and health shares trade, since the mod can't put a player inside
+  an NPC. `/tab` does the same. Tempest Double and phantasms also got
+  `followsOwner: 400`.
+- **Deadlock's Tab scoreboard lives in the top bar.** There is no
+  'scoreboard' HUD part, and `followAction` doesn't stop the game's own
+  action, but the scoreboard is the `TopBar` panel with class
+  `gScoreboardOpen` (citadel_hud_top_bar.vxml_c), which the `topBar` part
+  hides. Every hero now hides `topBar` (simple.tsx and Invoker's
+  `stockHud`), so the scores, portraits and clock across the top are gone
+  too.
+- **Lineup**: Dire (16 a side). **Cinema**: kit (net, poof beside the foe,
+  three Meepos poof in for the finisher), `deathSeconds` 1.667, face height
+  52 (estimate).
+- **Tested headless**: self-test `meepo model yes`, three `meepo_clone`
+  with their model, Poof 7 hits / 980 on the brute, the attack 84 (Ransack
+  in it); `tab switched` for Meepo (3 units) and Arc Warden (landed 0-102u
+  from the copy's spot: bodies push). Rehearsal `meepo errors 0 finisher
+  felled the foe`. Not seen in game: every particle's size, the net's
+  flight, clones riding units, whether hiding `topBar` hides all of the Tab
+  screen (the cursor Tab frees may still show).
+- **Self-test gap found**: the bot dies in Centaur's turn (Double Edge
+  leaves it at 1, the brutes finish it), so Chaos Knight's turn is skipped
+  (`bot not alive for chaos_knight`). Not fixed.
+
+## Roshan, the Aegis, and /cinema roshan (2026-12-04)
+
+The user asked for Roshan, "extremely epic", with a `/cinema roshan` film:
+3-4 heroes against him and a couple of enemies. Then: Invoker always in it,
+opening with a Cold Snap into Roshan's Linken's Sphere and saying "Did I mix
+my magics?" (`invo_failure_06`).
+
+- **The model.** `models/creeps/roshan` (`$otherFolders` in build.ps1,
+  `creeps` in catalog.mjs `modelDirs`, a line in release.ps1). The folder
+  holds `roshan_hat_fx` (a Frostivus hat); `prepare_hero.py`'s `variant`
+  regex skips `_hat_fx`. The Aegis (`aegis`) and `babyroshan_statue` are props.
+  Sequences: `roshan_attack`/`2` (2 s), `roshan_bash`, `roshan_slam` (1 s),
+  `grab` (2 s), `roar` (1.83 s), `roshan_stun`, `roshan_die_hat` (0.77 s).
+- **The pit** is Deadlock's Mid Boss room under mid (the "Temple"): the
+  camp `neutral_camp_midboss` and an `npc_super_neutral` spawn at (0, 0,
+  -832), lit by a `light_rect` from z -896 to -192, so the room is about
+  2700 across with its ceiling near z -190 (640 over the floor). Entrances
+  at x ±1360 and y ±1150 (the tunnels). Lower floor (z -896) in rings
+  around (±400, ±600).
+- **The live boss** (`mobs/roshan.ts`): a scripted unit on the
+  `npc_super_neutral` body, team 4 (neutral: both teams' heroes are his
+  foes), 6000 health, 75 a blow every 1.8 s. `leash: 1100` (new in
+  `mobs/ai.ts`: a leashed unit only fights inside that range of its `home`
+  and walks back when there's nobody). Bash on his blows (15%, +50, 1.65 s
+  stun), Slam every 10 s (350, 70, 50% slow 4 s), Grab and Throw every 14 s
+  on a player within 300 (stun, then `setVelocity` flings them; 200 a second
+  later), Revenge Roar once under half health (600, 50, 2 s disarm). Dota's
+  particles: `roshan_bash`, `roshan_slam` (CP1 radius), `roshan_roar`,
+  `roshan_spawn`, `roshan_death` (holds the Aegis starfall and spotlight).
+  He comes back 3 minutes after he falls.
+- **On by default** like the lane creeps (he arrives once a hero is alive).
+  `/roshan` (in the pit), `/roshan here` (500 in front of you), `/roshan off`.
+  The headless tests turn him off (`setRoshanWanted(false)`).
+- **The Aegis.** Drops 2 s after he dies (the model and `dropped_aegis`);
+  the first hero to step within 90 takes it, for 5 minutes. A lethal hit on
+  its holder (main.ts `onDamage`, before the heroes' own `incoming`) does 0:
+  frozen 2.5 s under `aegis_respawn_timer` (CP1.x the seconds), then a full
+  heal, `aegis_respawn` and the Wraith King reincarnation sound.
+- **The film** (`cinema/roshan.ts`): Invoker plus five more (named or
+  random, `epicHeroes(named, 5, ['invoker'])`): three Radiant, two Dire.
+  Roshan is a battle fighter with `side: 'n'`, `size` (heroes stand off
+  further), `interval` and `boss` (others' spells can't lift, hex, walk or
+  teleport him: `Battle.stride` is his own walk; stuns hold him 0.5 s). His
+  attack is `setAttackLook('roshan', ...)`, set before the Battle is built
+  because `prepareAttack` keeps the first look. The Dire wait unseen
+  (`fade 0`, held) behind him until they blink in (`blink_dagger_start/end`).
+  Beats: the pit, roar, four introductions, versus, charge, Linken's
+  (`immunity_sphere`, `DOTA_Item.LinkensSphere.Activate`), first spells,
+  Bash, Sun Strike, Slam, second spells, Grab and Throw, Ambush!, the turn,
+  Revenge Roar, two ultimates on the Dire, two on Roshan (Invoker's last),
+  "Roshan has fallen to the Radiant!" (the announcer,
+  `announcer_roshan_fallen_rad`), the Aegis, Invoker takes it
+  ("Immortality!", `invo_immort_01`), Radiant Victory. About 80 s. The
+  live Roshan steps out of the pit for the take (`pauseRoshan`).
+- Unverified (no renderer): the camera heights under the pit's ceiling,
+  Roshan's size against the heroes, whether the throw's `setVelocity`
+  launch carries a hero (it's the documented launch call), the
+  slam's CP1 radius, the Aegis prop's scale. Ask the user.
+
 ## Breakages
 
 What a Deadlock or Modlock update broke, and the fix. Keep this section last.

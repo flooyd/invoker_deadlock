@@ -177,6 +177,10 @@ The ten data-driven Dota heroes cover most kits:
 | convert an enemy creep; recall your creeps | chen `holy_persuasion.ts` | `removeUnit` + `spawnUnit` of a mortal copy kind on your team, `placeAt` |
 | aura heal plus a blessing on an ally or you | chen `divine_favor.ts` | `alliedHeroes`, `incoming`, ally heal over time |
 | global heal with a heal over time | chen `hand_of_god.ts` | `pawns()` of the team, `player.heal` each tick |
+| net thrown at a point that roots | meepo `earthbind.ts` | self-steering particle to a `marker` (CP1/CP4, CP2.x speed), `root`, `Marks` |
+| channel, then every copy teleports to one | meepo `poof.ts` | `hero.channel`, `player.teleport`, unit `position` + `npc.move`, damage at both ends |
+| on-hit steal that heals the other copies | meepo `ransack.ts` | `modifyAttack`, a kind's `onHit`, `npc.setHealth` |
+| permanent copies that follow you; Tab swaps into one | meepo `divided_we_stand.ts` | `spawnUnit` of a kind with `followsOwner` and `controllable`, `frame` re-calls after a respawn, `core/control.ts` |
 
 `heroes/common.ts` has `pickTarget` (the enemy under the crosshair or near
 the aim line), `groundPoint` (the floor at the crosshair, clamped to range),

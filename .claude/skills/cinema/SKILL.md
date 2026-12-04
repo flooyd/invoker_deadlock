@@ -22,6 +22,7 @@ history and the breakages.
 | `cinema/showcase.ts` | `/cinema <hero>`: four beats on one hero, then the player becomes it; `faceHeights` |
 | `cinema/epic.ts`, `battle.ts`, `moves.ts` | `/cinema epic` (2v2) and `/cinema 10` (5v5, random): introductions, then a staged battle of puppets on the mid bridge (`bridge()`) |
 | `cinema/photo.ts` | `/cinema photo` (`/photo`, `/group photo`): every hero with a Dota model in pyramid rows on the bridge, posing in turn, one swaying shot, DOTALOCK across the top (`titlePlace: 'top'`) |
+| `cinema/roshan.ts` | `/cinema roshan [heroes]`: Invoker (always, opens on the Linken's Sphere) and three more against Roshan in the Mid Boss pit, two Dire blinking in, the Aegis; Roshan is a `boss` fighter (`size`, `interval`, `stride`) |
 | `cinema/rehearsal.ts` | headless: every hero's battle moves cast at a Pudge |
 | `cinema/lines.json` | narration lines (`say` cues), built by `scripts/voice.mjs` |
 
@@ -118,6 +119,17 @@ spell id (its voice line comes from `abilityGroup`), `lands` is when the
 blow lands (a finisher's victim falls then), `close` walks the caster in
 first, `loop` holds a looping anim. Also add the hero to `faceHeights` in
 `showcase.ts` (an estimate is fine; say it's unmeasured).
+
+## A boss in the battle
+
+A fighter that isn't a hero (Roshan) sets `side: 'n'` (everyone's foe),
+`boss: true` (others' moves can't walk, teleport, lift or hex it; stuns
+hold it 0.5 s; its own steps use `battle.stride`), `size` (how much wider
+than a hero: melee stand off that much more) and `interval`. Give it an
+attack with `setAttackLook(id, ...)` before `new Battle` (prepareAttack
+keeps the first look). Its spells are plain functions in its clip
+(`cinema/roshan.ts`: bash, slam, grabAndThrow, revengeRoar). The pit's
+ceiling is about 640 over its floor: keep eyes under ~400 there.
 
 ## Pitfalls (each was a real breakage)
 

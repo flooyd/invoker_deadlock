@@ -115,6 +115,7 @@ export const faceHeights: Readonly<Record<string, number>> = {
   centaur: 105,
   chaos_knight: 96,
   chen: 90,
+  meepo: 52,
 }
 
 /** scripts are showcases written by hand, by hero id. */

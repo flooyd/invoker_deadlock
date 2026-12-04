@@ -27,8 +27,8 @@ import { type VoiceLine, voices } from '../core/voice.gen'
 import type { Stagehand } from './clip'
 import type { Mark } from './stage'
 
-/** Side is a team: a (the left of the first shot, Radiant) or b (Dire). */
-export type Side = 'a' | 'b'
+/** Side is a team: a (the left of the first shot, Radiant), b (Dire), or n (neutral: Roshan, everyone's foe). */
+export type Side = 'a' | 'b' | 'n'
 
 export interface FighterSpec {
   /** slot is the cast id (a1, a2, b1, b2): the same hero may fight on both sides. */
@@ -39,6 +39,12 @@ export interface FighterSpec {
   readonly side: Side
   /** height is its face above its feet (framing); the chest is about 0.7 of it. */
   readonly height: number
+  /** size is how much wider than a hero its body is: heroes stand off this much more (Roshan). */
+  readonly size?: number
+  /** interval is the seconds between its auto attacks (default about 1.2). */
+  readonly interval?: number
+  /** boss shrugs off being lifted, thrown and hexed, and stuns hold it at most half a second (Roshan). */
+  readonly boss?: boolean
 }
 
 /** Move is one spell a hero can cast in a battle (cinema/moves.ts). */
@@ -159,7 +165,7 @@ export class Fighter {
 }
 
 /** AttackLook is how a hero's auto attack looks and sounds in a battle. */
-interface AttackLook {
+export interface AttackLook {
   readonly melee: boolean
   readonly anims: readonly string[]
   readonly fly?: string
@@ -176,6 +182,11 @@ const meleeHitFx = declare('particles/abilities/melee/melee_impact_heavy.vpcf')
 const filmSpeed = 1 / 2.9
 
 const attackLooks = new Map<string, AttackLook | undefined>()
+
+/** setAttackLook gives a fighter that isn't a hero its attack (Roshan's blows). */
+export function setAttackLook(hero: string, look: AttackLook): void {
+  attackLooks.set(hero, look)
+}
 
 /** attackLook builds a hero's attack look from Dota's data (once; dotaAttack declares the particle at load). */
 export function prepareAttack(hero: string, model: DotaModelName): void {
@@ -252,6 +263,8 @@ const deathSeconds: Readonly<Record<string, number>> = {
   legion_commander: 1.3,
   lion: 1.1,
   marci: 2.167,
+  meepo: 1.667,
+  roshan: 0.767,
   necrolyte: 1.667,
   puck: 1.133,
   pudge: 1.8,
@@ -403,16 +416,30 @@ export class Battle {
     })
   }
 
-  /** walk moves f to `to` at speed (running), then calls then. */
+  /** walk moves f to `to` at speed (running), then calls then. A boss isn't moved by others' spells (stride moves it). */
   walk(f: Fighter, to: Vector, speed = 340, then?: () => void): number {
+    if (f.spec.boss && !this.striding) return 0
     const seconds = Math.max(0.15, distance(f.pos, to) / speed)
     f.walk = { from: f.pos, to, start: this.now, seconds, then }
     f.face(to)
     return seconds
   }
 
-  /** teleport puts f at `to` at once, facing `look`. */
+  /** stride walks a boss (its own steps; walk refuses a boss, so hooks and kicks don't drag it). */
+  stride(f: Fighter, to: Vector, speed = 200, then?: () => void): number {
+    this.striding = true
+    try {
+      return this.walk(f, to, speed, then)
+    } finally {
+      this.striding = false
+    }
+  }
+
+  private striding = false
+
+  /** teleport puts f at `to` at once, facing `look` (a boss stays put). */
   teleport(f: Fighter, to: Vector, look?: Vector): void {
+    if (f.spec.boss) return
     f.walk = undefined
     f.pos = floorAt(to, 80, 240) ?? to
     if (look) {
@@ -430,6 +457,10 @@ export class Battle {
     if (!f.alive) return
     const dir = from ? flat(sub(f.pos, from)) : flat(forward({ pitch: 0, yaw: f.yaw + 180, roll: 0 }))
     f.jolt = { start: this.now, dir }
+    if (f.spec.boss) {
+      if (o.stun) this.stun(f, Math.min(0.5, o.stun))
+      return
+    }
     if (o.lift) {
       f.walk = undefined
       f.lift = { start: this.now, seconds: o.lift.seconds, height: o.lift.height, from: f.pos, to: o.lift.land ?? f.pos }
@@ -453,12 +484,12 @@ export class Battle {
    * prop places a model on the stage (Death Ward, Tempest Double) facing
    * yaw, tinted if asked; it goes after seconds or when the take ends.
    */
-  prop(resource: string, at: Vector, yaw: number, o: { seconds?: number; color?: number } = {}): WorldObject | undefined {
+  prop(resource: string, at: Vector, yaw: number, o: { seconds?: number; color?: number; scale?: number } = {}): WorldObject | undefined {
     if (!resident(resource)) {
       log(`[cinema] ${resource} is not loaded (restart modlock dev)`)
       return undefined
     }
-    const m = createModel({ resource, position: at, facing: { pitch: 0, yaw, roll: 0 }, scale: dotaScale, ...(o.color !== undefined ? { color: o.color } : {}) })
+    const m = createModel({ resource, position: at, facing: { pitch: 0, yaw, roll: 0 }, scale: dotaScale * (o.scale ?? 1), ...(o.color !== undefined ? { color: o.color } : {}) })
     if (!m) return undefined
     this.objects.push(m)
     if (o.seconds !== undefined) this.later(o.seconds, () => m.remove())
@@ -473,7 +504,7 @@ export class Battle {
 
   /** hex turns f into Lion's frog for seconds. */
   hex(f: Fighter, seconds: number): void {
-    if (!f.alive || f.entity === undefined) return
+    if (!f.alive || f.entity === undefined || f.spec.boss) return
     if (!resident(frog)) {
       log('[cinema] the frog model is not loaded (restart modlock dev)')
       return
@@ -547,15 +578,16 @@ export class Battle {
     if (!move || !t || !f.alive || !t.alive) return 0
     // A stunned or hexed hero casts as soon as it is free (at most 2 s on).
     let delay = Math.min(2, Math.max(0, f.stunUntil - this.now, f.hexUntil - this.now))
+    const reach = 190 + (t.spec.size ?? 0)
     const step = () => {
-      if (!move.close || distance(f.pos, t.pos) <= 190) return 0
-      return this.walk(f, add(t.pos, scale(flat(sub(f.pos, t.pos)), 130)), 520)
+      if (!move.close || distance(f.pos, t.pos) <= reach) return 0
+      return this.walk(f, add(t.pos, scale(flat(sub(f.pos, t.pos)), 130 + (t.spec.size ?? 0))), 520)
     }
     if (delay === 0) delay = step()
     else {
       const free = delay
       this.later(free, () => f.alive && t.alive && step())
-      if (move.close && distance(f.pos, t.pos) > 190) delay += distance(f.pos, t.pos) / 520
+      if (move.close && distance(f.pos, t.pos) > reach) delay += distance(f.pos, t.pos) / 520
     }
     f.busyUntil = this.now + delay + (move.seconds ?? 1.1)
     this.later(delay, () => {
@@ -656,8 +688,9 @@ export class Battle {
     if (!t) return
     const look = attackLooks.get(f.hero)
     const d = distance(f.pos, t.pos)
-    if (look?.melee && d > 190) {
-      this.walk(f, add(t.pos, scale(flat(sub(f.pos, t.pos)), 135)))
+    const size = (t.spec.size ?? 0) + (f.spec.size ?? 0)
+    if (look?.melee && d > 190 + size) {
+      this.stride(f, add(t.pos, scale(flat(sub(f.pos, t.pos)), 135 + size)), f.spec.boss ? 200 : 340)
       return
     }
     if (!look?.melee && d > 750) {
@@ -668,7 +701,7 @@ export class Battle {
       f.face(t.pos)
       return
     }
-    f.nextAttack = this.now + 1.0 + Math.random() * 0.45
+    f.nextAttack = this.now + (f.spec.interval ?? 1.0) + Math.random() * 0.45
     this.attack(f, t)
   }
 

@@ -58,10 +58,11 @@ export const keyNames = { quas: '1', wex: '2', exort: '3', invoke: '4', slot1: '
 
 /**
  * stockHud lists the parts of Deadlock's HUD Invoker replaces: Seven's
- * ability bar and upgrades, his gun's ammo, the item slots and stat panel.
- * Health, crosshair, minimap and the top bar stay.
+ * ability bar and upgrades, his gun's ammo, the item slots and stat panel,
+ * and the top bar, which holds the Tab scoreboard (Tab switches units,
+ * core/control.ts). Health, crosshair and minimap stay.
  */
-const stockHud = ['abilities', 'levelUp', 'inventory', 'stats', 'castFailed'] as const
+const stockHud = ['abilities', 'levelUp', 'inventory', 'stats', 'castFailed', 'topBar'] as const
 
 /** orbIcons are Quas, Wex and Exort's Dota icons, drawn in the held-orb gems. */
 const orbIcons = { Q: dotaIcon('invoker_quas'), W: dotaIcon('invoker_wex'), E: dotaIcon('invoker_exort') }

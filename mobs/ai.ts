@@ -84,6 +84,23 @@ export interface UnitKind {
   readonly chest?: number
   /** onHit runs after each hit the mod deals for the unit (Beastmaster's boar poisons, a hawk roots). */
   readonly onHit?: (target: Target, unit: Unit) => void
+  /**
+   * followsOwner: with no enemy in reach, a summon walks back to within this
+   * distance of its owner instead of standing where the fight ended (Meepo's
+   * clones).
+   */
+  readonly followsOwner?: number
+  /**
+   * controllable units are copies of the hero (Meepo's clones, Tempest
+   * Double, phantasms): Tab swaps the player into one (core/control.ts).
+   */
+  readonly controllable?: boolean
+  /**
+   * leash keeps a unit near where it spawned, as Dota's neutral camps and
+   * Roshan stay in theirs: it only fights enemies within this distance of its
+   * home, and walks back when there are none.
+   */
+  readonly leash?: number
 }
 
 /** Unit is one live unit. */
@@ -107,6 +124,8 @@ export interface Unit {
   puppet?: Puppet
   /** hits counts the hits it has landed (a melee blow, or a shot that reached someone). */
   hits: number
+  /** home is where it spawned (a leashed unit returns there). */
+  readonly home: Vector
 }
 
 const units = new Map<number, Unit>()
@@ -180,6 +199,7 @@ export function spawnUnit(
     diedAt: 0,
     stuckFor: 0,
     hits: 0,
+    home: position,
   }
   units.set(npc.entity, u)
   // A scripted unit's body never fights: disarmed, and not pushed to aggro.
@@ -280,6 +300,7 @@ function pickTarget(u: Unit): Target | undefined {
   for (const t of pool) {
     const d = Math.hypot(t.position.x - u.position.x, t.position.y - u.position.y)
     if (d >= u.kind.aggro || Math.abs(t.position.z - u.position.z) >= 400) continue
+    if (u.kind.leash !== undefined && Math.hypot(t.position.x - u.home.x, t.position.y - u.home.y) > u.kind.leash) continue
     // Each ally already on this target counts as 80 units further, so attackers spread.
     let crowd = 0
     if (u.kind.fightsUnits) for (const [who, on] of targetOf) if (on === t.entity && who !== u.npc.entity) crowd++
@@ -407,6 +428,26 @@ export function runUnits(dt: number): void {
           if (t >= u.nextAttack && !isDisarmed(u.npc.entity) && (mode === 'script' || u.kind.scripted || (!nativeRecently && waited))) {
             u.nextAttack = t + u.kind.interval
             hit(u, target)
+          }
+        }
+      } else if (u.kind.leash !== undefined) {
+        // Nothing to fight in its camp: walk home.
+        const to = sub(u.home, u.position)
+        const dist = Math.hypot(to.x, to.y)
+        if (dist > 40) {
+          u.yaw = yawOf(to)
+          if (step(u, flat(to), Math.min(u.kind.speed * speedFactor(u.npc.entity) * dt, dist))) moved = true
+        }
+      } else if (u.kind.followsOwner !== undefined) {
+        // Nothing to fight: walk back to the owner.
+        const home = u.owner?.pawn()
+        if (home && home.health > 0) {
+          const to = sub(home.position, u.position)
+          const dist = Math.hypot(to.x, to.y)
+          if (dist > u.kind.followsOwner) {
+            u.yaw = yawOf(to)
+            const stepLen = Math.min(u.kind.speed * speedFactor(u.npc.entity) * dt, dist - u.kind.followsOwner * 0.6)
+            if (stepLen > 0 && step(u, flat(to), stepLen)) moved = true
           }
         }
       }

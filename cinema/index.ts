@@ -13,6 +13,7 @@
 //   battle.ts    the battle: puppets that walk, attack, cast, react and fall
 //   moves.ts     each hero's battle spells (Dota particles and sounds)
 //   photo.ts     /cinema photo: every hero on the bridge for a group photo, DOTALOCK above
+//   roshan.ts    /cinema roshan: Invoker and three more against Roshan in his pit, a Dire ambush, the Aegis
 import type { Clip } from './clip'
 import { dotalock } from './clips/dotalock'
 
@@ -27,3 +28,4 @@ export { showcaseClip } from './showcase'
 export { type EpicHero, epicClip, fights } from './epic'
 export { CinemaScreen } from './overlay'
 export { groupPhotoClip, type PhotoHero } from './photo'
+export { roshanClip } from './roshan'

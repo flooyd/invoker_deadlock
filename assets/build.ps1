@@ -78,6 +78,7 @@ $aliases = @{
 $otherFolders = [ordered]@{
   creep_2021_radiant = 'models/creeps/lane_creeps/creep_2021_radiant'
   creep_2021_dire = 'models/creeps/lane_creeps/creep_2021_dire'
+  roshan = 'models/creeps/roshan'
 }
 function Get-DotaFolder([string]$name) { if ($otherFolders.Contains($name)) { $otherFolders[$name] } else { "models/heroes/$name" } }
 function Get-LocalFolder([string]$name) { Join-Path $addon ((Get-DotaFolder $name).Replace('/', '\')) }

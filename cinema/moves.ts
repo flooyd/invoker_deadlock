@@ -2390,6 +2390,90 @@ const chaosKnight: Kit = {
   },
 }
 
+// ---------------------------------------------------------------- Meepo
+const meepoFx = {
+  net: dotaFx('particles/units/heroes/hero_meepo/meepo_earthbind_projectile_fx.vpcf', 'particles/abilities/unicorn/unicorn_ball_projectile.vpcf'),
+  bound: dotaOnly('particles/units/heroes/hero_meepo/meepo_earthbind.vpcf'),
+  netCast: dotaSound('Hero_Meepo.Earthbind.Cast', 'Abrams.Melee.Swing'),
+  netHit: dotaSound('Hero_Meepo.Earthbind.Target', 'Damage.Send.Crit'),
+  poofStart: dotaFx('particles/units/heroes/hero_meepo/meepo_poof_start.vpcf', 'particles/abilities/haze/haze_invis_smoke_bomb.vpcf'),
+  poofEnd: dotaOnly('particles/units/heroes/hero_meepo/meepo_poof_end.vpcf'),
+  poofChannel: dotaSound('Hero_Meepo.Poof.Channel', 'Drifter.Stalkers.Mark.Teleport.StartCast'),
+  poofLand: dotaSound('Hero_Meepo.Poof.End00', 'Drifter.Stalkers.Mark.Teleport'),
+  poofHit: dotaSound('Hero_Meepo.Poof.Damage', ''),
+  ransack: dotaOnly('particles/units/heroes/hero_meepo/meepo_ransack.vpcf'),
+  ransackSound: dotaSound('Hero_Meepo.Ransack', ''),
+  copy: declare(dotaModels.meepo.resource),
+}
+
+const meepo: Kit = {
+  spells: [
+    {
+      spell: 'earthbind',
+      anim: 'earthbind_anim',
+      seconds: 1.2,
+      lands: 0.9,
+      run(a) {
+        // The net flies and pins the foe where it stands.
+        a.later(0.3, () => {
+          a.sound(a.me.entity, meepoFx.netCast)
+          a.battle.bolt(meepoFx.net, a.me.hand(), a.foe, 857, () => {
+            a.sound(a.foe.entity, meepoFx.netHit)
+            a.fx(meepoFx.bound, a.foe.pos, { parent: a.foe.entity, seconds: 2 })
+          }, { cp4: true })
+        })
+      },
+    },
+    {
+      spell: 'poof',
+      anim: 'poof_anim',
+      seconds: 2.2,
+      lands: 1.5,
+      run(a) {
+        // He digs in and channels, then pops up beside the foe in a burst.
+        a.fx(meepoFx.poofStart, a.me.pos, { parent: a.me.entity, seconds: 1.5 })
+        const stop = loopSound(a.me.entity, meepoFx.poofChannel)
+        a.later(1.5, () => {
+          stop()
+          const spot = add(a.foe.pos, scale(toward(a.foe, a.me), 100))
+          a.battle.teleport(a.me, spot, a.foe.pos)
+          a.fx(meepoFx.poofEnd, spot, { seconds: 2 })
+          a.sound(a.me.entity, meepoFx.poofLand)
+          a.sound(a.foe.entity, meepoFx.poofHit)
+          a.battle.hit(a.foe, a.me.pos)
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'divided_we_stand',
+    anim: 'poof_end_anim',
+    seconds: 2.2,
+    lands: 1.6,
+    run(a) {
+      // Three more Meepos poof in around the foe, and all four dig in.
+      a.later(0.3, () => {
+        for (let i = 0; i < 3; i++) {
+          const spot = add(a.foe.pos, scale(rotateFlat(toward(a.foe, a.me), 90 + i * 90), 110))
+          a.fx(meepoFx.poofEnd, spot, { seconds: 2 })
+          const c = a.battle.prop(meepoFx.copy, spot, yawOf(sub(a.foe.pos, spot)), { seconds: 1.9 })
+          const e = c?.entity()
+          if (e !== undefined) playLoop(e, 'attack_anim')
+        }
+        a.sound(a.me.entity, meepoFx.poofLand)
+      })
+      for (const t of [0.8, 1.1, 1.35]) {
+        a.later(t, () => {
+          a.fx(meepoFx.ransack, a.foe.pos, { parent: a.foe.entity, seconds: 1 })
+          a.sound(a.foe.entity, meepoFx.ransackSound)
+          a.battle.hit(a.foe, a.me.pos)
+        })
+      }
+      a.later(1.6, () => a.battle.hit(a.foe, a.me.pos, { lift: { height: 50, seconds: 0.5 } }))
+    },
+  },
+}
+
 // ---------------------------------------------------------------- Chen
 const chenFx = {
   bolt: dotaFx('particles/units/heroes/hero_chen/chen_penitence_proj.vpcf', 'particles/abilities/unicorn/unicorn_ball_projectile.vpcf'),
@@ -2493,4 +2577,5 @@ export const kits: Readonly<Record<string, Kit>> = {
   centaur,
   chaos_knight: chaosKnight,
   chen,
+  meepo,
 }

@@ -5,6 +5,7 @@ import { dotaSound } from '../core/dotasound'
 import { declare } from '../core/effects'
 import { dotaPuppet } from '../core/puppet'
 import { slow } from '../core/status'
+import { ransackHit } from '../heroes/meepo/spells/ransack'
 import type { UnitKind } from './ai'
 
 /**
@@ -186,6 +187,8 @@ export const kinds = {
     },
     bodyFx: dotaFx('particles/units/heroes/hero_arc_warden/arc_warden_tempest_buff.vpcf', 'particles/abilities/inferno/inferno_napalm_debuff.vpcf'),
     look: dotaPuppet('arc_warden'),
+    followsOwner: 400,
+    controllable: true,
   },
   // Spawn Spiderlings: Broodmother's young, hatched from a unit that dies
   // under the spell (heroes/broodmother/spells/spawn_spiderlings.ts). Dota's
@@ -227,6 +230,32 @@ export const kinds = {
     hitSound: dotaSound('Hero_ChaosKnight.Attack', ''),
     bodyFx: dotaFx('particles/units/heroes/hero_chaos_knight/chaos_knight_ambient.vpcf', 'particles/abilities/inferno/inferno_napalm_debuff.vpcf'),
     look: dotaPuppet('chaos_knight'),
+    followsOwner: 400,
+    controllable: true,
+  },
+  // Divided We Stand: Meepo's clones (heroes/meepo/spells/divided_we_stand.ts),
+  // melee copies with his model, swing and Ransack. They walk after him when
+  // nothing is near, throw Earthbind, Poof with him, and Tab takes one over
+  // (core/control.ts). Dota: each is a full Meepo with his stats.
+  meepoClone: {
+    id: 'meepo_clone',
+    className: 'npc_trooper',
+    unit: 'trooper_normal',
+    health: 900,
+    speed: 330,
+    range: 150,
+    // His 49, plus the 16 Ransack steals from a hero.
+    damage: 65,
+    interval: 1,
+    aggro: 1200,
+    scripted: true,
+    windup: 0.38,
+    swingSound: dotaSound('Hero_Meepo.PreAttack', ''),
+    hitSound: dotaSound('Hero_Meepo.Attack', ''),
+    look: dotaPuppet('meepo'),
+    onHit: (t, u) => ransackHit(u.owner, t, u.npc.entity),
+    followsOwner: 350,
+    controllable: true,
   },
   brewStorm: {
     id: 'brew_storm',

@@ -25,6 +25,8 @@ $models = @(Get-ChildItem $modelsDir -Directory | Where-Object { Test-Path (Join
 # And the lane creeps (build.ps1 $otherFolders), which live outside models/heroes.
 $creepsDir = Join-Path $tools 'content\citadel_addons\invoker\models\creeps\lane_creeps'
 if (Test-Path $creepsDir) { $models += @(Get-ChildItem $creepsDir -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.prepared.json') } | ForEach-Object Name | Sort-Object) }
+# And Roshan, whose folder is models/creeps/roshan itself.
+if (Test-Path (Join-Path $tools 'content\citadel_addons\invoker\models\creeps\roshan\.prepared.json')) { $models += 'roshan' }
 $roster = [regex]::Match((Get-Content heroes\index.ts -Raw), 'heroes: readonly HeroDefinition\[\] = \[([^\]]+)\]').Groups[1].Value
 $heroCount = @($roster -split ',' | Where-Object { $_.Trim() }).Count
 

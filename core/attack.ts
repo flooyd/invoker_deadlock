@@ -102,6 +102,7 @@ const attackSounds: Readonly<Record<string, { readonly swing: string; readonly h
   centaur: { swing: dotaSound('Hero_Centaur.PreAttack', ''), hit: dotaSound('Hero_Centaur.Attack', '') },
   chaos_knight: { swing: dotaSound('Hero_ChaosKnight.PreAttack', ''), hit: dotaSound('Hero_ChaosKnight.Attack', '') },
   chen: { swing: dotaSound('Hero_Chen.Attack', ''), hit: dotaSound('Hero_Chen.ProjectileImpact', '') },
+  meepo: { swing: dotaSound('Hero_Meepo.PreAttack', ''), hit: dotaSound('Hero_Meepo.Attack', '') },
   puck: { swing: dotaSound('Hero_Puck.Attack', ''), hit: dotaSound('Hero_Puck.ProjectileImpact', '') },
   pudge: { swing: dotaSound('Hero_Pudge.PreAttack', ''), hit: dotaSound('Hero_Pudge.Attack', '') },
   sniper: { swing: dotaSound('Hero_Sniper.attack', ''), hit: dotaSound('Hero_Sniper.ProjectileImpact', '') },

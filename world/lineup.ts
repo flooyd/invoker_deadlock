@@ -36,7 +36,7 @@ const ours = [
 ]
 const theirs = [
   'pudge', 'bristleback', 'ancient_apparition', 'puck', 'tiny', 'necrolyte', 'sniper', 'axe', 'witchdoctor',
-  'abaddon', 'bane', 'batrider', 'blood_seeker', 'broodmother', 'chaos_knight',
+  'abaddon', 'bane', 'batrider', 'blood_seeker', 'broodmother', 'chaos_knight', 'meepo',
 ]
 /** perRow is how many heroes stand in one row; rowGap the distance between rows. */
 const perRow = 9

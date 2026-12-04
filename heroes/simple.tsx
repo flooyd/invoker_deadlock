@@ -35,8 +35,12 @@ import type { Spell, SpellContext } from './spell'
 const abilityKeys = [Buttons.ability1, Buttons.ability2, Buttons.ability3, Buttons.ultimate, Buttons.item4] as const
 const abilityKeyNames = ['1', '2', '3', '4', 'V'] as const
 
-/** stockHud is the part of Deadlock's HUD a simple hero replaces: the stock ability bar (and ammo, with an attack). */
-const stockHud = ['abilities', 'levelUp', 'castFailed'] as const
+/**
+ * stockHud is the part of Deadlock's HUD a simple hero replaces: the stock
+ * ability bar (and ammo, with an attack), and the top bar, which holds the
+ * Tab scoreboard: Tab switches units instead (core/control.ts).
+ */
+const stockHud = ['abilities', 'levelUp', 'castFailed', 'topBar'] as const
 
 /** Channel is an ability the hero holds still for (Freezing Field, Dismember, Teleportation). */
 export interface Channel {

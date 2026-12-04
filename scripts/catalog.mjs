@@ -12,8 +12,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 const addonModels = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'), 'content', 'citadel_addons', 'invoker', 'models')
-/** modelDirs hold one folder per built model set: the heroes, and the lane creeps (assets/build.ps1 $otherFolders). */
-const modelDirs = [join(addonModels, 'heroes'), join(addonModels, 'creeps', 'lane_creeps')]
+/** modelDirs hold one folder per built model set: the heroes, the lane creeps and Roshan (assets/build.ps1 $otherFolders). */
+const modelDirs = [join(addonModels, 'heroes'), join(addonModels, 'creeps', 'lane_creeps'), join(addonModels, 'creeps')]
 const out = join(import.meta.dirname, '..', 'core', 'models.gen.ts')
 
 /**

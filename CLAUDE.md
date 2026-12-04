@@ -35,16 +35,16 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
 |---|---|
 | `main.ts` | lifecycle, seats, commands (`/help`) |
 | `heroes/` | `hero.ts` contract; `index.ts` registry; `simple.tsx` data-driven heroes (every folder but `invoker/`, which is hand-written) |
-| `core/` | aim/floor, look (player model), puppet (NPC and summon models), targeting, status, effects, homing (chasing projectiles), `models.gen.ts` |
+| `core/` | aim/floor, look (player model), puppet (NPC and summon models), targeting, status, effects, homing (chasing projectiles), control (Tab swaps into your copies: Meepo's clones, Tempest Double), `models.gen.ts` |
 | `core/attack.ts`, `heroes/attacks.gen.ts`, `scripts/attacks.mjs` | Dota auto attacks (melee swings, steered projectiles) from Dota's hero files |
 | `core/dotafx.ts`, `core/particles.gen.ts`, `scripts/particles.mjs`, `scripts/cpinfo.mjs` | Dota particles: export, compile, control points, `dotaFx` with a Deadlock fallback, `dotaOnly`, `Marks` (debuff looks) |
 | `heroes/simple.tsx`, `heroes/common.ts` | simple heroes' runtime (channels, toggles, passives, recasts, model swap) and spell helpers |
 | `core/dotasound.ts`, `core/sounds.gen.ts`, `scripts/dotasounds.mjs` | Dota spell and attack sounds: find, convert, `dotaSound` with a Deadlock fallback, `loopSound` |
 | `scripts/sounds.mjs` | check and search sound event names (Deadlock's and the mod's Dota ones) |
 | `scripts/voice.mjs`, `core/voice.gen.ts`, `core/voice.ts` | Dota voice lines: NPC greetings, and what a played hero says (`speak`: ability call-outs, kill, death, respawn) |
-| `mobs/` | unit AI, kinds, spawner (off by default: `/mobs N`) |
+| `mobs/` | unit AI, kinds, spawner (off by default: `/mobs N`); `roshan.ts` Roshan in the Mid Boss pit and the Aegis (`/roshan`) |
 | `world/npcs.ts`, `world/lineup.ts` | the standing heroes: the lineup at mid (R talks, hold R plays that hero), where the player starts (`/mid`) |
-| `cinema/` | `/cinema`: clips (stage, cast, beats) played on a free camera, `lines.json` voice lines (built by `voice.mjs`), letterbox overlay; `/cinema epic` (2v2) and `/cinema 10` (5v5) staged battles on the mid bridge (`epic.ts`, `battle.ts`, `moves.ts`); `/cinema photo` (`/photo`) the group photo (`photo.ts`) |
+| `cinema/` | `/cinema`: clips (stage, cast, beats) played on a free camera, `lines.json` voice lines (built by `voice.mjs`), letterbox overlay; `/cinema epic` (2v2) and `/cinema 10` (5v5) staged battles on the mid bridge (`epic.ts`, `battle.ts`, `moves.ts`); `/cinema photo` (`/photo`) the group photo (`photo.ts`); `/cinema roshan` Invoker and friends against Roshan (`roshan.ts`) |
 | `test/selftest.ts`, `scripts/selftest.mjs` | headless bot test: Invoker's combos, then every other hero |
 | `hud/` | HUD pieces; `icons.ts` + generated `icons.gen.ts` (Dota icons) |
 | `scripts/icons.mjs` | compiles Dota ability icons into `content/images/` (never a web URL as an image src: the host refuses the whole HUD) |

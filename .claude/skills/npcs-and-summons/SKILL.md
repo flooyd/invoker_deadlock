@@ -88,6 +88,19 @@ ranged one `projectile: { fly, speed, impactSound }` and `chest`.
 the Razorback's slowing poison. Worked examples: `tempestDouble`,
 `razorback`.
 
+A summon with no enemy in reach stands still unless its kind sets
+`followsOwner: <distance>`: then it walks back to within that distance of its
+owner. A copy of the hero (same model: Meepo's clones, Tempest Double,
+phantasms) sets `controllable: true`, and Tab swaps the player into it
+(`core/control.ts`: places and health shares trade; the mod can't put a
+player inside an NPC). Worked example: `meepoClone`.
+
+A camp unit or boss sets `leash: <distance>`: it fights only enemies
+within that range of where it spawned (`home`) and walks back when there are
+none. A boss on team 4 (neutral) fights both teams. Worked example:
+Roshan (`mobs/roshan.ts`: his kind, his spells run from `roshanFrame`, the
+Aegis; NOTES.md "Roshan").
+
 A summon that flies (Beastmaster's hawks) can't be a unit: units walk.
 Place the model with `model({ resource: declare(path), ... })`, `move` it
 every frame from the spell's `frame`, and drive its animation with

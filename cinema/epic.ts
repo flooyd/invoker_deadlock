@@ -147,7 +147,7 @@ function charge(battle: Battle, n: number): void {
   }
 }
 
-const teamName: Record<Side, string> = { a: 'Radiant', b: 'Dire' }
+const teamName: Record<Side, string> = { a: 'Radiant', b: 'Dire', n: 'Neutral' }
 
 /**
  * epicClip makes the clip for an even number of heroes (four or ten): the

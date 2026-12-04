@@ -11,6 +11,7 @@
 import { addBot, Buttons, ground, Layers, log, type Pawn, type Player, trace } from 'modlock'
 
 import { type Aim, aim, floorAt, groundAt } from '../core/aim'
+import { controlled, switchUnit } from '../core/control'
 import { Look } from '../core/look'
 import { add, distance, flat, forward, scale } from '../core/math'
 import type { HeroContext, HeroInstance } from '../heroes/hero'
@@ -209,6 +210,19 @@ function plan(t: number): void {
         log('[selftest]', def.id, 'cast', n, said ?? '', '| mobs', mobHealth())
       })
     }
+    // Tab: a hero with copies (Meepo's clones, Tempest Double, phantasms)
+    // swaps into one; the bot should land where it stood.
+    at(t0 + 5.5, () => {
+      const c = ctx(t + t0 + 5.5)
+      const next = c ? controlled(bot!)[0] : undefined
+      if (!c || !next) return
+      const to = next.position
+      const said = switchUnit(bot!)
+      at(t0 + 5.7, () => {
+        const p = bot!.pawn()?.position
+        log('[selftest]', def.id, 'tab', said ?? 'switched', `${controlled(bot!).length} units`, p ? `landed ${Math.round(distance(p, to))}u from the copy's spot` : 'no pawn')
+      })
+    })
     at(t0 + 5.9, () => {
       // Summons (treants, Brewmaster's spirits) with their models.
       const summons = allUnits().filter((u) => u.kind.id !== 'brute' && u.kind.id !== 'forge_spirit')
