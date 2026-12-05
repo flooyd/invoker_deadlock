@@ -12,7 +12,7 @@
 <p>
 <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
 <img alt="Windows" src="https://img.shields.io/badge/Windows-0078D6?style=flat-square&logo=windows&logoColor=white">
-<img alt="31 heroes" src="https://img.shields.io/badge/heroes-31-8a2be2?style=flat-square">
+<img alt="32 heroes" src="https://img.shields.io/badge/heroes-32-8a2be2?style=flat-square">
 </p>
 
 <img src="docs/screenshots/lineup.jpg" alt="Puck in Deadlock, with a lineup of Dota heroes standing behind" width="100%">
@@ -29,7 +29,7 @@ DOTALOCK is a custom game mode for [Deadlock](https://store.steampowered.com/app
 - has a Dota auto attack, and
 - speaks its Dota voice lines.
 
-It started with Invoker (all ten invokes, cast from the three orbs) and now has 31 heroes.
+It started with Invoker (all ten invokes, cast from the three orbs) and now has 32 heroes.
 
 **Powered by [Modlock](https://github.com/paralin/modlock)**, which lets you write Deadlock game modes in TypeScript. **Built with [Claude](https://claude.com/claude-code)**: Claude Code wrote the mod, the Dota asset pipeline and these docs, working with its author.
 
@@ -61,8 +61,8 @@ It started with Invoker (all ten invokes, cast from the three orbs) and now has 
 | Bristleback | Broodmother | Centaur Warrunner | Chaos Knight |
 | Chen | Crystal Maiden | Earth Spirit | **Invoker** |
 | Juggernaut | Legion Commander | Lion | Marci |
-| Nature's Prophet | Necrophos | Puck | Pudge |
-| Sniper | Tiny | Witch Doctor | |
+| Meepo | Nature's Prophet | Necrophos | Puck |
+| Pudge | Sniper | Tiny | Witch Doctor |
 
 New heroes are added a few at a time, in alphabetical order.
 
@@ -71,7 +71,10 @@ New heroes are added a few at a time, in alphabetical order.
 - **Dota kits.** Abilities follow Dota's numbers and mechanics: channels, toggles, passives, recasts, summons, stuns, slows, taunts and dispels. Ranges and radii match Dota. Cooldowns are shorter, and there is no mana, since Deadlock is a shooter.
 - **Dota look and sound.** Each spell plays Dota's particle effects (with their control points), Dota's spell and impact sounds, and the hero's ability call-outs, kill, death and respawn lines.
 - **A Dota-style start.** The match opens at mid with the heroes lined up in two teams. Walk up to one and press **R** to hear it speak. Hold **R** to take it over: it becomes you, and the hero you were playing walks back to its place in the line.
-- **Cinema.** `/cinema <hero>` is a short film of a hero's kit. `/cinema epic` stages a 2v2 battle and `/cinema 10` a 5v5. `/photo` takes a group photo.
+- **Cinema.** `/cinema <hero>` is a short film of a hero's kit. `/cinema epic` stages a 2v2 battle, `/cinema 10` a 5v5 and `/cinema roshan` a fight in Roshan's pit. `/photo` takes a group photo.
+- **AI heroes.** `/enemies` and `/allies` bring in heroes that fight with their real kits and items. `/rematch` fights the last cinema battle for real, and `/rematch join` puts you in it.
+- **Dota items.** `/buy` puts Blink Dagger, Black King Bar, Force Staff, Eul's Scepter, Shiva's Guard, Scythe of Vyse, Dagon or Refresher Orb on a free item key.
+- **Roshan.** He waits in the Mid Boss pit under the bridge and drops the Aegis.
 - **Multiplayer.** Friends can join your game with a join code.
 
 ## Controls
@@ -82,20 +85,125 @@ Deadlock's default keys. The mod can't read rebinds.
 |---|---|
 | `1` `2` `3` `4` | the hero's abilities (`V` is a fifth where a hero has one) |
 | Fire | the hero's Dota auto attack |
+| `Z` `X` `V` | items you bought, on whichever of these keys the hero leaves free |
+| Hold `C` | look around: the camera turns, the hero keeps facing the same way |
+| `Tab` | switch to your next unit: Meepo's clones, Arc Warden's Tempest Double, Chaos Knight's phantasms |
 | `R` at a standing hero | it says a voice line |
 | Hold `R` at a standing hero | play as that hero |
 
-Chat commands:
+Invoker is the exception: `1` `2` `3` are Quas, Wex and Exort, `4` is Invoke, `Z` and `X` cast the two invoked spells, and Fire throws his orbs.
+
+## Chat commands
+
+Type them in chat. `/help` lists them in game too. `[ ]` marks optional words, `|` separates choices.
+
+### Playing
 
 | Command | Does |
 |---|---|
-| `/help` | lists every command |
-| `/hero <id>` | switches hero, e.g. `/hero crystal_maiden` |
-| `/cinema <hero>` | a hero showcase; also `epic`, `10`, `photo`, `off` |
-| `/cooldowns on` | turns cooldowns on (they start off) |
-| `/creeps on` | turns lane creeps on |
-| `/mobs N` | spawns waves of N enemies to fight |
-| `/mid off` | start in the base, the way Deadlock does |
+| `/help` | your hero's keys and every command |
+| `/hero [id]` | switch hero, e.g. `/hero crystal_maiden`. Without an id, lists them all |
+| `/tab` | the same as the `Tab` key: switch to your next unit |
+| `/mid [on\|off]` | `/mid` takes you to mid. `on`/`off` sets where you start: at mid with the lineup (default) or in the base, as in Deadlock |
+| `/cooldowns [on\|off]` | turn cooldowns on or off; without a word it toggles. They start **off** |
+| `/refresh` | reset your cooldowns |
+| `/dmg [reset]` | damage dealt by each spell since the last reset |
+| `/cam ...` | the camera: see [Camera](#camera) below |
+
+### Camera
+
+The mod's camera sits further back and higher than Deadlock's, so it feels more like Dota while staying behind your hero. It still looks where you aim, so look down with the mouse to see more of the ground.
+
+| Command | Does |
+|---|---|
+| `/cam <back> <up>` | how much further back and higher than Deadlock's camera, e.g. `/cam 300 160`. Back goes up to 600, up to 300 (negative values bring it closer or lower) |
+| `/cam center` | toggle: your hero in the middle of the screen instead of over the shoulder |
+| `/cam narrow` | toggle: a field of view 20° narrower (90° becomes 70°), which flattens the picture as Dota's distant camera does |
+| `/cam reset` | back to the default, with center and narrow off |
+| `/cam off` | Deadlock's own camera |
+
+| Setting | Commands |
+|---|---|
+| **Default** | `/cam 140 55` (center and narrow off) |
+| **Most like Dota** | `/cam 450 250`, `/cam center`, `/cam narrow` |
+| In between | `/cam 300 160`: about twice the default, with the whole hero and the space around it in view |
+
+The Dota-like setting is a starting point, not yet tuned in game: adjust the two numbers until it feels right. Center and narrow stay on when you change the numbers.
+
+### World
+
+| Command | Does |
+|---|---|
+| `/creeps [on\|off]` | Dota lane creeps fighting at mid (on by default) |
+| `/roshan [here\|off]` | Roshan in the Mid Boss pit under the bridge (on by default). `here` puts him in front of you, `off` sends him away. He drops the Aegis |
+| `/mobs <n>` | keep `n` enemy units around to fight; `/mobs 0` stops them |
+| `/spawn [trooper\|neutral\|gangster\|brute]` | one enemy unit in front of you |
+| `/addspawn` | save where you stand as a spawn point for `/mobs` |
+| `/spawns [clear]` | count the saved spawn points, or clear them (without any, mobs appear in a ring around you) |
+| `/npcs [reset]` | `/npcs` removes the standing heroes; `/npcs reset` places them around you |
+
+### Items
+
+| Command | Does |
+|---|---|
+| `/buy <item>` | put an item on a free item key (`Z` `X` `V`) |
+| `/sell <item>` | take it off |
+| `/items [cost on\|off]` | list the items. `cost on` makes buying cost souls (free by default) |
+
+Items: `blink` (Blink Dagger), `bkb` (Black King Bar), `force` (Force Staff), `euls` (Eul's Scepter), `shiva` (Shiva's Guard), `sheepstick` (Scythe of Vyse), `dagon`, `refresher` (Refresher Orb). Full names work too: `/buy black king bar`.
+
+### AI heroes
+
+| Command | Does |
+|---|---|
+| `/enemies [n] [heroes...]` | AI heroes on the other team, in front of you, e.g. `/enemies 3` or `/enemies pudge lion`. They fight with their real kits and two items each, and come back when they die |
+| `/allies [n] [heroes...]` | the same on your team |
+| `/enemies off`, `/allies off` | send that side away |
+| `/bots [off]` | who's in and how the rematch stands; `off` sends every AI hero away |
+| `/rematch [join] [heroes...]` | fight the last cinema battle for real (or a 2v2 of the heroes named, random when none). `join` makes you the first Radiant hero |
+| `/rematch status`, `/rematch off` | how it's going; end it |
+
+### Cinema
+
+The camera flies to the first shot and waits a few seconds so you can start recording.
+
+| Command | Does |
+|---|---|
+| `/cinema` | DOTALOCK: five heroes name themselves on the mid bridge |
+| `/cinema <hero>` | a showcase of that hero's kit, then you play it, e.g. `/cinema earth spirit` |
+| `/cinema epic <h1> <h2> <h3> <h4>` | the four introduced, then a 2v2 battle on the bridge; the first two are Radiant |
+| `/cinema 10 [heroes...]` | a 5v5 battle; missing heroes are picked at random |
+| `/cinema roshan [heroes...]` | Invoker and friends against Roshan in his pit, with two Dire heroes ambushing them |
+| `/cinema photo`, `/photo`, `/group photo` | every hero posing on the bridge for a group photo, DOTALOCK above |
+| `/cinema off` | stop and fly back |
+
+Add `here` to film where you stand, or a number for how many seconds the camera waits first, e.g. `/cinema epic juggernaut earth_spirit pudge lion 10`.
+
+### Hero tools
+
+| Command | Does |
+|---|---|
+| `/<hero id> refresh` | reset that hero's cooldowns (you must be playing it) |
+| `/<hero id> cast <1-5\|spell>` | cast a spell for free, e.g. `/pudge cast 1` |
+| `/<hero id> attack` | one auto attack |
+| `/invoker give <combo>`, `/invoker cast <combo>` | invoke a spell, or invoke and cast it, e.g. `/invoker cast EEW` |
+| `/invoker gun` | swap Fire between his orbs and the stock gun |
+| `/invoker orb`, `/invoker orbs [q\|w\|e\|attach\|orbit\|off]` | try other looks for his attack and floating orbs |
+| `/combos` | Invoker's ten combos |
+
+### Debugging
+
+| Command | Does |
+|---|---|
+| `/iscale <n>` | your hero model's scale (default 0.4) |
+| `/iyaw <degrees>` | turn your hero model |
+| `/anim <sequence>` | play one of the model's animations, e.g. `/anim cold_snap` |
+| `/freelook` | toggle look-around (what holding `C` does) |
+| `/look [on\|off\|face\|state\|parent]` | the Dota model: `off` shows the stock hero, `face` toggles facing where you run or where you aim |
+| `/voicetest` | aim at a standing hero to hear its lines |
+| `/ai [hybrid\|script\|native]` | how enemy units are driven, and what they've hit |
+| `/inputlog` | show each key event in chat |
+| `/where` | your position and facing |
 
 ## Playing
 
@@ -153,8 +261,8 @@ $env:DEADLOCK_VPK = "$env:DEADLOCK_DIR\game\citadel\pak01_dir.vpk"
 ```powershell
 .\assets\build.ps1 abaddon alchemist ancient_apparition antimage arc_warden axe bane batrider beastmaster `
   blood_seeker bounty_hunter brewmaster bristleback broodmother centaur chaos_knight chen crystal_maiden `
-  earth_spirit furion gyro invoker juggernaut legion_commander lion marci necrolyte puck pudge sniper `
-  tiny_01 tiny tiny_04 vengeful witchdoctor creep_2021_radiant creep_2021_dire -NoScaffold
+  earth_spirit furion gyro invoker juggernaut legion_commander lion marci meepo necrolyte puck pudge sniper `
+  tiny_01 tiny tiny_04 vengeful witchdoctor creep_2021_radiant creep_2021_dire roshan -NoScaffold
 ```
 
 `-NoScaffold` keeps the hero code in `heroes/` as it is. Without it, the script writes a fresh placeholder folder for any hero it hasn't seen.
@@ -194,7 +302,9 @@ If a Deadlock or Dota update breaks the build:
 | `core/` | aiming, the player's model, Dota particles (`dotaFx`), sounds (`dotaSound`), voice lines, status effects, homing projectiles, auto attacks |
 | `world/` | the standing heroes at mid, and where the player starts |
 | `cinema/` | hero showcases and staged battles |
-| `mobs/` | unit AI for summons, creeps and enemy waves |
+| `bots/` | AI heroes, `/enemies`, `/allies` and the rematch |
+| `items/` | the Dota items (`/buy`) |
+| `mobs/` | unit AI for summons, creeps and enemy waves; Roshan |
 | `assets/`, `tools/dota-export/`, `scripts/` | the pipeline that exports Dota's files and compiles them for Deadlock |
 | `release/`, `scripts/release.ps1` | the one-click player download |
 
