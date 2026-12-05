@@ -14,6 +14,9 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
   saved `.ts` file. Check the live-session skill before running the
   self-test, a second dev session, or mounting.
 - **Don't commit unless the user asks.**
+- **Other Claude sessions may be at work here.** If the session start names
+  you an agent on the Oracle Command board, follow the `oracle-command` skill:
+  hold shared files (main.ts, heroes/index.ts, the .gen.ts files) and `@modlock-dev`.
 - **Keys are Deadlock's defaults** (Ability 1-4, Item 1-4, Fire). The mod
   can't read rebinds.
 - **Type-check after edits** with
@@ -77,4 +80,5 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
 - `polish-hero`: the checklist that makes a hero as finished as the others
 - `cinema`: clips, shots, showcases, epic battles, each hero's battle kit
 - `ai-heroes`: AI heroes, the rematch, /enemies, Dota items, their headless tests
+- `oracle-command`: working with other Claude sessions through Oracle Command (`~/OracleCommand`): claims, messages, what collides in this mod, splitting a mission
 - `project-docs`: where something learned belongs (skill, NOTES, CLAUDE.md, memory)
