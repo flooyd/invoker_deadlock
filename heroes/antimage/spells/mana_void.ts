@@ -41,7 +41,7 @@ export const manaVoid: SimpleSpell = {
   cast(ctx) {
     const target = pickTarget(ctx, range, 15)
     if (!target) return 'No enemy to void'
-    const missing = manaPool - manaOf(target.entity) + (target.kind === 'mob' ? 0 : spent)
+    const missing = manaPool - manaOf(target.entity) + (target.kind !== 'hero' ? 0 : spent)
     sound(ctx.pawn.entity, SOUND.cast)
     play(voidFx, target.position, { points: { 1: { x: radius, y: radius, z: radius } }, seconds: 2 })
     sound(target.entity, SOUND.blast)

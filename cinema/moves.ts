@@ -2544,6 +2544,244 @@ const chen: Kit = {
   },
 }
 
+// ---------------------------------------------------------------- Lina
+const linaFx = {
+  slave: dotaFx('particles/units/heroes/hero_lina/lina_spell_dragon_slave.vpcf', 'particles/abilities/inferno/inferno_afterburn_explode.vpcf'),
+  burn: dotaOnly('particles/units/heroes/hero_lina/lina_spell_dragon_slave_impact.vpcf'),
+  slaveSound: dotaSound('Hero_Lina.DragonSlave', 'Inferno.Incend.Cast'),
+  warn: dotaOnly('particles/units/heroes/hero_lina/lina_spell_light_strike_array_ray_team.vpcf'),
+  array: dotaFx('particles/units/heroes/hero_lina/lina_spell_light_strike_array.vpcf', 'particles/abilities/inferno/inferno_afterburn_explode.vpcf'),
+  charge: dotaSound('Ability.PreLightStrikeArray', 'Inferno.FireBomb.Cast'),
+  erupt: dotaSound('Ability.LightStrikeArray', 'Inferno.FireBomb.Explode'),
+  laguna: dotaFx('particles/units/heroes/hero_lina/lina_spell_laguna_blade.vpcf', 'particles/abilities/inferno/inferno_afterburn_explode.vpcf'),
+  lagunaSound: dotaSound('Ability.LagunaBlade', 'Inferno.Incend.Cast', 'ult'),
+  lagunaHit: dotaSound('Ability.LagunaBladeImpact', 'Inferno.Incend.Hit', 'ult'),
+}
+
+const lina: Kit = {
+  spells: [
+    {
+      spell: 'dragon_slave',
+      anim: 'cast1_dragon_slave',
+      lands: 0.5,
+      run(a) {
+        a.later(0.25, () => {
+          // The wave runs 1075 at 1200 a second; everyone on its line burns as it passes.
+          const dir = toward(a.me, a.foe)
+          const start = add(a.me.pos, scale(dir, 40))
+          a.fx(linaFx.slave, start, { points: { 1: scale(dir, 1200) }, seconds: 1075 / 1200 })
+          a.sound(a.me.entity, linaFx.slaveSound)
+          for (const e of a.battle.enemiesOf(a.me)) {
+            const along = (e.pos.x - start.x) * dir.x + (e.pos.y - start.y) * dir.y
+            const off = Math.abs((e.pos.x - start.x) * dir.y - (e.pos.y - start.y) * dir.x)
+            if (along < 0 || along > 1075 || off > 140) continue
+            a.later(along / 1200, () => {
+              a.fx(linaFx.burn, e.chest(), { parent: e.entity, seconds: 1.5 })
+              a.battle.hit(e, a.me.pos)
+            })
+          }
+        })
+      },
+    },
+    {
+      spell: 'light_strike_array',
+      anim: 'light_strike_array_rhand_anim',
+      lands: 0.8,
+      run(a) {
+        a.later(0.3, () => {
+          // A circle on the foe; half a second later the column of fire, and everyone in it is stunned.
+          const at = a.foe.pos
+          a.fx(linaFx.warn, at, { points: { 1: { x: 250, y: 1, z: 1 } }, seconds: 0.8 })
+          a.soundAt(at, linaFx.charge)
+          a.later(0.5, () => {
+            a.fx(linaFx.array, at, { points: { 1: { x: 250, y: 1, z: 1 } }, seconds: 3 })
+            a.soundAt(at, linaFx.erupt)
+            for (const e of a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, at) < 250)) {
+              a.battle.hit(e, at, { lift: { height: 60, seconds: 0.4 }, stun: 2.4 })
+            }
+          })
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'laguna_blade',
+    anim: 'laguna_blade_anim',
+    seconds: 1.0,
+    lands: 0.45,
+    run(a) {
+      a.later(0.2, () => {
+        const hand = a.me.handEntity(0)
+        a.fx(linaFx.laguna, a.me.hand(0), {
+          ...(hand !== undefined ? { parent: hand } : {}),
+          points: { 1: a.foe.chest() },
+          seconds: 1.5,
+        })
+        a.sound(a.me.entity, linaFx.lagunaSound)
+        a.later(0.25, () => {
+          a.sound(a.foe.entity, linaFx.lagunaHit)
+          a.battle.hit(a.foe, a.me.pos, { lift: { height: 50, seconds: 0.4 } })
+        })
+      })
+    },
+  },
+}
+
+// ---------------------------------------------------------------- Zeus
+const zeusFx = {
+  arc: dotaFx('particles/units/heroes/hero_zuus/zuus_arc_lightning.vpcf', 'particles/abilities/gigawatt/gigawatt_lightning_ball_zap.vpcf'),
+  arcCast: dotaSound('Hero_Zuus.ArcLightning.Cast', 'Gigawatt.PowerSurge.Cast'),
+  arcHit: dotaSound('Hero_Zuus.ArcLightning.Target', ''),
+  field: dotaOnly('particles/units/heroes/hero_zuus/zuus_static_field.vpcf'),
+  bolt: dotaFx('particles/units/heroes/hero_zuus/zuus_lightning_bolt.vpcf', 'particles/abilities/gigawatt/gigawatt_storm_cloud_ground_bolt_endcap.vpcf'),
+  boltCast: dotaSound('Hero_Zuus.LightningBolt.Cast', 'Gigawatt.StormCloud.Bolt.Cast'),
+  boltHit: dotaSound('Hero_Zuus.LightningBolt', 'Gigawatt.StormCloud.Bolt.Detonate'),
+  wrath: dotaFx('particles/units/heroes/hero_zuus/zuus_thundergods_wrath.vpcf', 'particles/abilities/gigawatt/gigawatt_storm_cloud_ground_bolt_endcap.vpcf'),
+  raise: dotaOnly('particles/units/heroes/hero_zuus/zuus_thundergods_wrath_start.vpcf'),
+  precast: dotaSound('Hero_Zuus.GodsWrath.PreCast', 'Gigawatt.StormCloud.Bolt.Cast', 'ult'),
+  wrathCast: dotaSound('Hero_Zuus.GodsWrath', '', 'ult'),
+  wrathHit: dotaSound('Hero_Zuus.GodsWrath.Target', 'Gigawatt.StormCloud.Bolt.Detonate', 'ult'),
+}
+
+/** zeusSky draws a Zeus bolt from the sky onto a fighter (as heroes/zuus/spells/lightning_bolt.ts). */
+const zeusSky = (a: Act, resource: string | undefined, f: Fighter): void => {
+  a.fx(resource, up(f.pos, 50), { points: { 1: up(f.pos, 1500) }, seconds: 2 })
+}
+
+const zuus: Kit = {
+  spells: [
+    {
+      spell: 'arc_lightning',
+      anim: 'zuus_cast',
+      lands: 0.3,
+      run(a) {
+        a.later(0.2, () => {
+          a.sound(a.me.entity, zeusFx.arcCast)
+          // From his hand to the foe, then on to each enemy near, a quarter second apart.
+          const chain = [a.foe, ...a.battle.enemiesOf(a.me).filter((e) => e !== a.foe && distance(e.pos, a.foe.pos) < 450)]
+          chain.forEach((e, i) => {
+            a.later(i * 0.25, () => {
+              const from = i === 0 ? a.me.hand(0) : chain[i - 1].chest()
+              a.fx(zeusFx.arc, from, { ...(e.chestEntity !== undefined ? { follow: { 1: e.chestEntity } } : { points: { 1: e.chest() } }), seconds: 1 })
+              a.fx(zeusFx.field, e.pos, { parent: e.entity, seconds: 1 })
+              a.sound(e.entity, zeusFx.arcHit)
+              a.battle.hit(e, a.me.pos)
+            })
+          })
+        })
+      },
+    },
+    {
+      spell: 'lightning_bolt',
+      anim: 'zuus_cast2',
+      lands: 0.4,
+      run(a) {
+        a.sound(a.me.entity, zeusFx.boltCast)
+        a.later(0.3, () => {
+          zeusSky(a, zeusFx.bolt, a.foe)
+          a.soundAt(a.foe.chest(), zeusFx.boltHit)
+          a.fx(zeusFx.field, a.foe.pos, { parent: a.foe.entity, seconds: 1 })
+          a.battle.hit(a.foe, a.me.pos, { stun: 0.35 })
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'thundergods_wrath',
+    anim: 'zuus_cast4',
+    seconds: 1.2,
+    lands: 0.5,
+    run(a) {
+      // A bolt between his hands, then the sky falls on every enemy at once.
+      const f = toward(a.me, a.foe)
+      const side = { x: -f.y, y: f.x, z: 0 }
+      const mid = add(up(a.me.pos, 80), scale(f, 20))
+      a.fx(zeusFx.raise, a.me.pos, { points: { 1: add(mid, scale(side, 30)), 2: add(mid, scale(side, -30)) }, seconds: 1.5 })
+      a.sound(a.me.entity, zeusFx.precast)
+      a.later(0.4, () => {
+        a.sound(a.me.entity, zeusFx.wrathCast)
+        for (const e of a.battle.enemiesOf(a.me)) {
+          zeusSky(a, zeusFx.wrath, e)
+          a.soundAt(e.chest(), zeusFx.wrathHit)
+          a.battle.hit(e, a.me.pos, { lift: { height: 40, seconds: 0.35 } })
+        }
+      })
+    },
+  },
+}
+
+// ---------------------------------------------------------------- Tidehunter
+const tideFx = {
+  gush: dotaFx('particles/units/heroes/hero_tidehunter/tidehunter_gush.vpcf', 'particles/abilities/unicorn/unicorn_ball_projectile.vpcf'),
+  splash: dotaOnly('particles/units/heroes/hero_tidehunter/tidehunter_gush_splash.vpcf'),
+  drip: dotaOnly('particles/units/heroes/hero_tidehunter/tidehunter_gush_slow.vpcf'),
+  gushCast: dotaSound('Ability.GushCast', 'Abrams.Melee.Swing'),
+  gushHit: dotaSound('Ability.GushImpact', 'Damage.Receive.Poison'),
+  smash: dotaFx('particles/units/heroes/hero_tidehunter/tidehunter_anchor_hero.vpcf', 'particles/abilities/inferno/inferno_afterburn_explode.vpcf'),
+  smashSound: dotaSound('Hero_Tidehunter.AnchorSmash', 'Abrams.Melee.Swing'),
+  ravage: dotaFx('particles/units/heroes/hero_tidehunter/tidehunter_spell_ravage.vpcf', 'particles/abilities/inferno/inferno_afterburn_explode.vpcf'),
+  ravaged: dotaOnly('particles/units/heroes/hero_tidehunter/tidehunter_spell_ravage_hit.vpcf'),
+  ravageSound: dotaSound('Ability.Ravage', 'Damage.Send.Crit', 'ult'),
+  ravageHit: dotaSound('Hero_Tidehunter.RavageDamage', 'Damage.Send.Crit'),
+}
+
+const tidehunter: Kit = {
+  spells: [
+    {
+      spell: 'gush',
+      anim: 'gush_anim',
+      lands: 0.6,
+      run(a) {
+        a.later(0.3, () => {
+          a.sound(a.me.entity, tideFx.gushCast)
+          a.battle.bolt(tideFx.gush, a.me.hand(0), a.foe, 2500, () => {
+            a.fx(tideFx.splash, a.foe.pos, { points: { 3: a.foe.pos }, seconds: 2 })
+            a.fx(tideFx.drip, a.foe.pos, { parent: a.foe.entity, ...(a.foe.entity !== undefined ? { follow: { 3: a.foe.entity } } : {}), seconds: 3 })
+            a.sound(a.foe.entity, tideFx.gushHit)
+            a.battle.hit(a.foe, a.me.pos)
+          })
+        })
+      },
+    },
+    {
+      spell: 'anchor_smash',
+      anim: 'anchor_smash_anim',
+      close: true,
+      lands: 0.4,
+      run(a) {
+        a.later(0.4, () => {
+          a.fx(tideFx.smash, a.me.pos, { parent: a.me.entity, points: { 2: radius(375) }, seconds: 2 })
+          a.sound(a.me.entity, tideFx.smashSound)
+          for (const e of a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, a.me.pos) < 375)) a.battle.hit(e, a.me.pos)
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'ravage',
+    anim: 'ravage_anim',
+    seconds: 1.6,
+    lands: 0.9,
+    run(a) {
+      a.later(0.3, () => {
+        // Five rings of tentacles race out to 1250 at 725 a second; each enemy is flung up as the ring reaches it.
+        const center = a.me.pos
+        const rings: Record<number, Vector> = {}
+        for (let i = 1; i <= 5; i++) rings[i] = { x: (1250 * i) / 5, y: 1, z: 0 }
+        a.fx(tideFx.ravage, center, { points: rings, seconds: 1250 / 725 + 2.5 })
+        a.soundAt(center, tideFx.ravageSound)
+        for (const e of a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, center) < 1250)) {
+          a.later(distance(e.pos, center) / 725, () => {
+            a.fx(tideFx.ravaged, e.pos, { parent: e.entity, seconds: 2 })
+            a.sound(e.entity, tideFx.ravageHit)
+            a.battle.hit(e, center, { lift: { height: 220, seconds: 0.8 }, stun: 2.4 })
+          })
+        }
+      })
+    },
+  },
+}
+
 /** kits are the heroes' battle moves, by hero id. */
 export const kits: Readonly<Record<string, Kit>> = {
   invoker,
@@ -2578,4 +2816,7 @@ export const kits: Readonly<Record<string, Kit>> = {
   chaos_knight: chaosKnight,
   chen,
   meepo,
+  lina,
+  zuus,
+  tidehunter,
 }

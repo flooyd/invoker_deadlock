@@ -133,7 +133,7 @@ export const summonRaptors: SimpleSpell = {
       if (ctx.now < h.next) continue
       h.next = ctx.now + every
       const near = inRadius(ctx.team, ctx.pawn.position, reach)
-      const prey = near.find((t) => t.kind !== 'mob') ?? near[0]
+      const prey = near.find((t) => t.kind === 'hero') ?? near[0]
       if (!prey) continue
       h.dive = { entity: prey.entity, from: home, start: ctx.now, hit: false }
       const e = h.body.entity()

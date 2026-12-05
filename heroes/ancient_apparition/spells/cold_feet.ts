@@ -97,6 +97,11 @@ export const coldFeet: SimpleSpell = {
       }
     }
   },
+  // frame stops while he's dead: end the curses rather than freeze them on their victims.
+  died(hero) {
+    const list = cursesOf(hero)
+    for (const c of [...list]) end(list, c)
+  },
   dispose(hero) {
     const list = cursesOf(hero)
     for (const c of [...list]) end(list, c)

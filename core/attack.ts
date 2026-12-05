@@ -85,10 +85,12 @@ const attackSounds: Readonly<Record<string, { readonly swing: string; readonly h
   legion_commander: { swing: dotaSound('Hero_LegionCommander.PreAttack', ''), hit: dotaSound('Hero_LegionCommander.Attack', '') },
   bristleback: { swing: dotaSound('Hero_Bristleback.PreAttack', ''), hit: dotaSound('Hero_Bristleback.Attack', '') },
   lion: { swing: dotaSound('Hero_Lion.Attack', ''), hit: dotaSound('Hero_Lion.ProjectileImpact', '') },
+  lina: { swing: dotaSound('Hero_Lina.attack', ''), hit: dotaSound('Hero_Lina.ProjectileImpact', '') },
   necrolyte: { swing: dotaSound('Hero_Necrolyte.Attack', ''), hit: dotaSound('Hero_Necrolyte.ProjectileImpact', '') },
   axe: { swing: dotaSound('Hero_Axe.PreAttack', ''), hit: dotaSound('Hero_Axe.Attack', '') },
   marci: { swing: dotaSound('Hero_Marci.Attack', ''), hit: dotaSound('Hero_Marci.Attack.Impact', '') },
   witchdoctor: { swing: dotaSound('Hero_WitchDoctor.Attack', ''), hit: dotaSound('Hero_WitchDoctor.ProjectileImpact', '') },
+  zuus: { swing: dotaSound('Hero_Zuus.Attack', ''), hit: dotaSound('Hero_Zuus.ProjectileImpact', '') },
   arc_warden: { swing: dotaSound('Hero_ArcWarden.Attack', ''), hit: dotaSound('Hero_ArcWarden.ProjectileImpact', '') },
   abaddon: { swing: dotaSound('Hero_Abaddon.PreAttack', ''), hit: dotaSound('Hero_Abaddon.Attack', '') },
   alchemist: { swing: dotaSound('Hero_Alchemist.PreAttack', ''), hit: dotaSound('Hero_Alchemist.Attack', '') },
@@ -107,6 +109,7 @@ const attackSounds: Readonly<Record<string, { readonly swing: string; readonly h
   pudge: { swing: dotaSound('Hero_Pudge.PreAttack', ''), hit: dotaSound('Hero_Pudge.Attack', '') },
   sniper: { swing: dotaSound('Hero_Sniper.attack', ''), hit: dotaSound('Hero_Sniper.ProjectileImpact', '') },
   tiny: { swing: dotaSound('Hero_Tiny.PreAttack', ''), hit: dotaSound('Hero_Tiny.Attack', '') },
+  tidehunter: { swing: dotaSound('hero_tidehunter.PreAttack', ''), hit: dotaSound('hero_tidehunter.Attack', '') },
 }
 
 /** pace turns Dota's attack timing into the mod's. */

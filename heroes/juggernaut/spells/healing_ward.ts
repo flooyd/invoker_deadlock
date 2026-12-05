@@ -110,6 +110,10 @@ export const healingWard: SimpleSpell = {
       w.heal = undefined
     }
   },
+  // frame stops while he's dead: the ward would stand frozen, humming, till he respawns.
+  died(hero) {
+    clear(hero, true)
+  },
   dispose(hero) {
     clear(hero)
   },

@@ -10,12 +10,13 @@
 // The cinema's own interface (letterbox bars, name cards, subtitles, the
 // title) is drawn by overlay.tsx from the state kept here; main.ts shows it
 // in place of the hero HUD while a take runs.
-import { type Angles, type EntityCamera, emitSound, entityCamera, hideHud, log, type Player, type Vector } from 'modlock'
+import { type Angles, type EntityCamera, emitSound, entityCamera, entityPosition, hideHud, log, type Player, type Vector } from 'modlock'
 import { set } from 'modlock/console'
 
 import { Puppet } from '../core/puppet'
 import type { Beat, Clip, Cue, Scene, Stagehand } from './clip'
 import { cinemaLines } from './lines.gen'
+import { Framer, frameSpot, subjectSeen } from './framing'
 import { anglesOf, blend, ease, type Pose, poseFrom } from './shot'
 import { floorAt } from '../core/aim'
 import { add, sub } from '../core/math'
@@ -60,7 +61,11 @@ interface Take {
   /** cues are the current beat's cues by time; fired counts those done. */
   cues: readonly Cue[]
   fired: number
+  /** last is the pose shown; raw is the shot's own pose before the framer cleared its view (moves blend from it). */
   last: Pose
+  raw?: Pose
+  /** framer swings the camera off a shot whose subject something solid hides (framing.ts). */
+  readonly framer: Framer
   fov: number
   card?: { text: string; until: number }
   subtitle?: { text: string; until: number }
@@ -71,6 +76,17 @@ interface Take {
   /** lift is how far clearOfFloor raises the eye now, and liftAt when it last did. */
   lift?: number
   liftAt?: number
+  /** watch is the frame check of the beat playing (logged when it ends). */
+  watch?: Watch
+}
+
+/** Watch counts, over a beat, how often each cast member was in the picture, and seen (nothing solid in the way). */
+interface Watch {
+  readonly beat: number
+  next: number
+  n: number
+  pose: Pose
+  readonly counts: Map<string, { inside: number; clear: number; at: Vector; spot?: { x: number; y: number } }>
 }
 
 /** Anchor is where the player's hero stood and faced when a take began. */
@@ -106,8 +122,17 @@ export function startCinema(player: Player, clip: Clip, hooks: Hooks, now: numbe
   const marks = clip.marks(stage, clip.cast)
   const cast = new Map(clip.cast.map((c) => [c.id, c]))
   const scene: Scene = { stage, marks, cast }
-  const home = poseFrom(pawn.cameraPosition ?? pawn.eyePosition, pawn.cameraAngles ?? pawn.eyeAngles)
-  const anchor: Anchor = { position: pawn.position, facing: { pitch: pawn.eyeAngles.pitch, yaw: pawn.eyeAngles.yaw, roll: 0 } }
+  let home = poseFrom(pawn.cameraPosition ?? pawn.eyePosition, pawn.cameraAngles ?? pawn.eyeAngles)
+  let anchor: Anchor = { position: pawn.position, facing: { pitch: pawn.eyeAngles.pitch, yaw: pawn.eyeAngles.yaw, roll: 0 } }
+  // The hero the player becomes was stood in the open nearby: the player's hero waits there instead.
+  const becomes = clip.becomes !== undefined ? marks.get(clip.becomes) : undefined
+  if (becomes && Math.hypot(becomes.at.x - pawn.position.x, becomes.at.y - pawn.position.y) > 16) {
+    const shift = sub(becomes.at, pawn.position)
+    home = { ...home, eye: add(home.eye, shift), look: add(home.look, shift) }
+    anchor = { ...anchor, position: becomes.at }
+    player.teleport(add(becomes.at, { x: 0, y: 0, z: 8 }), anchor.facing)
+    log('[cinema]', clip.id, `moved the hero ${Math.round(Math.hypot(shift.x, shift.y))} into the open`)
+  }
   // A clip that cuts in opens the camera on its first shot; others start at the player's view.
   const [first, ...rest] = clip.beats
   const open = clip.preroll.move.path === 'cut' ? first.shot(scene, 0) : home
@@ -148,6 +173,7 @@ export function startCinema(player: Player, clip: Clip, hooks: Hooks, now: numbe
     cues: sorted(beats[0]),
     fired: 0,
     last: open,
+    framer: new Framer(),
     fov: open.fov,
     title: false,
   }
@@ -217,14 +243,60 @@ export function cinemaFrame(player: Player, now: number): void {
   reopenOnNewHero(take)
   const shot = take.leaving ? leave(take, now) : play(take, now)
   if (!shot) return
-  const pose = clearOfFloor(take, shot, now)
+  let framed = shot
+  if (take.leaving) take.framer.reset()
+  else {
+    // A jump in the shot's own pose is a cut: its view is cleared at once, not eased.
+    const cut = !take.raw || Math.hypot(shot.eye.x - take.raw.eye.x, shot.eye.y - take.raw.eye.y, shot.eye.z - take.raw.eye.z) > 150
+    take.raw = shot
+    const was = take.framer.fixed
+    framed = take.framer.frame(shot, now, cut)
+    if (take.framer.fixed !== was) log('[cinema]', take.clip.id, take.framer.fixed ? 'view blocked: camera moved round it' : 'view clear again', `(beat ${take.beats[take.beat]?.label})`)
+  }
+  const pose = clearOfFloor(take, framed, now)
   take.last = pose
+  if (!take.leaving) frameCheck(take, pose, now)
+  else if (take.watch) logWatch(take, take.watch)
   take.clip.frame?.(stagehand(take, now))
   take.camera.move(pose.eye, anglesOf(pose))
   if (Math.abs(pose.fov - take.fov) > 0.2) {
     take.fov = pose.fov
     take.camera.setFov(pose.fov)
   }
+}
+
+const r0 = (n: number): number => Math.round(n)
+const at3 = (v: Vector): string => `(${r0(v.x)}, ${r0(v.y)}, ${r0(v.z)})`
+
+/** frameCheck samples, four times a second, which cast members the picture shows (the log's frame line at each beat's end). */
+function frameCheck(take: Take, pose: Pose, now: number): void {
+  if (take.watch && take.watch.beat !== take.beat) logWatch(take, take.watch)
+  const w = (take.watch ??= { beat: take.beat, next: now, n: 0, pose, counts: new Map() })
+  if (now < w.next) return
+  w.next = now + 0.25
+  w.n++
+  w.pose = pose
+  for (const [id, p] of take.puppets) {
+    const feet = p.entity !== undefined ? entityPosition(p.entity)?.position : undefined
+    if (!feet) continue
+    const body = { ...feet, z: feet.z + (take.scene.cast.get(id)?.height ?? 60) * 0.7 }
+    const k = w.counts.get(id) ?? { inside: 0, clear: 0, at: feet }
+    k.at = feet
+    k.spot = frameSpot(pose, body)
+    if (k.spot && Math.abs(k.spot.x) <= 1 && Math.abs(k.spot.y) <= 1) {
+      k.inside++
+      if (subjectSeen(pose.eye, body)) k.clear++
+    }
+    w.counts.set(id, k)
+  }
+}
+
+/** logWatch logs a beat's frame check: the camera, then each cast member's share of samples in frame (and seen), where it stood and where it was in the picture last. */
+function logWatch(take: Take, w: Watch): void {
+  take.watch = undefined
+  if (w.n === 0) return
+  const who = [...w.counts].map(([id, k]) => `${id} ${k.inside}/${w.n}${k.clear < k.inside ? ` (${k.inside - k.clear} hidden)` : ''} ${at3(k.at)}${k.spot ? ` [${k.spot.x.toFixed(1)} ${k.spot.y.toFixed(1)}]` : ' [behind]'}`)
+  log('[cinema] frame', take.beats[w.beat]?.label, `eye ${at3(w.pose.eye)} look ${at3(w.pose.look)} fov ${r0(w.pose.fov)}${take.framer.fixed ? ' (framer moved it)' : ''}:`, who.join('; '))
 }
 
 /** cinemaOverlay is what to draw over the picture for player, or undefined when no take runs. */
@@ -275,7 +347,7 @@ function play(take: Take, now: number): Pose {
   let u = now - take.beatStart
   // On to the next beat once this one's hold is over (the last one holds).
   while (u >= beat.move.seconds + beat.hold && take.beat < beats.length - 1) {
-    take.from = take.last
+    take.from = take.raw ?? take.last
     take.beat++
     take.beatStart = now
     take.cues = sorted(beats[take.beat])

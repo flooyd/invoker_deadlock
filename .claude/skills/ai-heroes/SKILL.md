@@ -10,6 +10,7 @@ description: AI heroes (bots that play the mod's heroes with their real kits), t
 | `bots/hero.ts` | `AiHero`: a bot (`addBot`) wearing the hero's `Look`, running the hero's own `HeroInstance`, driven by a brain |
 | `bots/rematch.ts` | `/rematch [join] [heroes]`: the last `/cinema epic`/`10`/`roshan` fought for real |
 | `bots/enemies.ts` | `/enemies`, `/allies`, `/bots off`: AI heroes that respawn, with two random items each |
+| `bots/match.ts`, `world/lanes.ts`, `world/lanes.gen.ts` | `/match`: the 6v6 on the three lanes; a `LaneRoute` (the `route` option) keeps each AI hero to its lane |
 | `items/items.ts` | the Dota items (`ItemDef`: id, name, cost, cooldown, icon, `use(ctx)`) |
 | `items/index.tsx` | inventories, item keys, `/buy` `/sell` `/items`, the HUD row, `aiItems` |
 | `core/hits.ts` | `dealDamage` and hit filters: the mod's own hits (spells, unit blows, Roshan) |
@@ -31,6 +32,12 @@ description: AI heroes (bots that play the mod's heroes with their real kits), t
   own camera doesn't matter.
 - **Edge guard.** A step whose floor drops away is cancelled unless the
   goal is below: heroes fell off the bridge's sides before it.
+- **Lanes** (`route`, `/match`). With a `route` the hero walks `route.goal`
+  instead of to its spot, fights only foes `route.fights` allows (near its
+  lane, not deep in the enemy half) and nobody while `route.fleeing` (under
+  30% health: home, healed there). The lane curves are the map's
+  `lane_marker_path` entities (`node scripts/lanes.mjs` rereads them after a
+  map update).
 - **Hits.** `main.ts` passes AI heroes their `incoming`/`outgoing`/`damaged`.
 - **Lifecycle.** `respawns: false` (a rematch): the bot leaves 2.5 s after
   it dies, before Deadlock respawns it (it used to come back and fight on).
@@ -70,6 +77,7 @@ modlock dev --no-game --watch=false -- rematchtest          # a 2v2 on the bridg
 modlock dev --no-game --watch=false -- rematchtest roshan   # Invoker and three vs Roshan, the Dire ambush
 modlock dev --no-game --watch=false -- enemiestest          # two allies, two enemies, with items
 modlock dev --no-game --watch=false -- itemstest            # every item at a brute
+modlock dev --no-game --watch=false -- matchtest [mid]      # /match with a stand-in: bot limit, each hero every 10 s for 180 s
 ```
 
 Stop each with `timeout`. They log each AI hero every few seconds

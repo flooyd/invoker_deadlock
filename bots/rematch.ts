@@ -263,6 +263,13 @@ function ambush(m: Match, t: number): void {
   log('[rematch] the Dire ambush at', t.toFixed(1))
 }
 
+let otherToughness: (victim: number) => number = () => 1
+
+/** setMatchToughness gives the share of a hit outside a rematch (bots/match.ts: /match heroes take half). */
+export function setMatchToughness(f: (victim: number) => number): void {
+  otherToughness = f
+}
+
 /**
  * toughness is the share of a hit a rematch hero takes: 0.4, as if it had
  * Dota's health (about 2.5 times a Deadlock hero's), so a fight lasts and
@@ -270,7 +277,7 @@ function ambush(m: Match, t: number): void {
  */
 export function rematchToughness(victim: number): number {
   const m = match
-  if (!m) return 1
+  if (!m) return otherToughness(victim)
   // Roshan holds out longer against four heroes: half of each hit.
   if (m.film.kind === 'roshan' && roshan()?.npc.entity === victim) return 0.5
   for (const e of m.entrants) {

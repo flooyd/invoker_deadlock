@@ -36,6 +36,8 @@ export interface ProjectileOptions {
    * impactFx unset.
    */
   readonly steer?: { readonly hand?: number }
+  /** units: false keeps it to the mod's own targets (the AI's shots), not the game's troopers and neutrals. */
+  readonly units?: boolean
   /** ignore lists entities it passes through (the shooter and their model). */
   readonly ignore?: readonly number[]
   /** onHit runs once, with the unit hit (or undefined for a wall) and where. */
@@ -96,7 +98,7 @@ export function launch(o: ProjectileOptions): void {
     // The nearest enemy body along this step.
     let unit: Target | undefined
     let unitT = Infinity
-    for (const t of enemiesOf(o.team)) {
+    for (const t of enemiesOf(o.team, o.units !== false)) {
       const chest = { x: t.position.x, y: t.position.y, z: t.position.z + chestHeight }
       const { d, t: along } = segmentDistance3(chest, pos, next)
       if (d <= o.radius && along < unitT) {

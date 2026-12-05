@@ -9,6 +9,7 @@ import { Layers, log, trace, type Vector } from 'modlock'
 
 import { floorAt } from '../core/aim'
 import { add, forward, scale } from '../core/math'
+import { bodyOf, standSpot } from '../core/nav'
 
 export interface Stage {
   /** center is the middle of the ring, on the floor. */
@@ -33,7 +34,7 @@ export function ring(stage: Stage, count: number, radius: number, start = 180): 
     const yaw = stage.yaw + start + (360 / count) * i
     const out = forward({ pitch: 0, yaw, roll: 0 })
     const spot = add(stage.center, scale(out, radius))
-    const at = floorAt(spot, 120, 240) ?? spot
+    const at = standSpot(floorAt(spot, 120, 240) ?? spot, bodyOf(), { search: 80, level: stage.center.z, tolerance: 80 })
     marks.push({ at, yaw: yaw + 180 })
   }
   return marks

@@ -17,6 +17,7 @@ history and the breakages.
 | `cinema/director.ts` | plays a clip on the player's camera (`startCinema`, `stopCinema`, `cinemaFrame`) |
 | `cinema/shot.ts`, `cinema/shots.ts` | poses and blends (`line`, `orbit`, `cut`); shared shots `portrait`, `wide`, layout `ellipse` |
 | `cinema/stage.ts` | stages, `ring`, the floor survey |
+| `cinema/framing.ts`, `core/nav.ts` | the camera's clear view (`Framer`); room to stand (`standSpot`), sight (`sees`), walking round walls (`route`, `reach`) |
 | `cinema/overlay.tsx` | letterbox, name card, subtitles, title |
 | `cinema/clips/dotalock.ts` | DOTALOCK: five heroes name themselves on the mid bridge (`bridge()` stage) |
 | `cinema/showcase.ts` | `/cinema <hero>`: four beats on one hero, then the player becomes it; `faceHeights` |
@@ -131,6 +132,60 @@ keeps the first look). Its spells are plain functions in its clip
 (`cinema/roshan.ts`: bash, slam, grabAndThrow, revengeRoar). The pit's
 ceiling is about 640 over its floor: keep eyes under ~400 there.
 
+The pit's floor (z -832, surveyed with a 40-unit grid of down traces) is an octagon about
+1300 across round (0, 0); its south mouth narrows to x -320..440 at y -480,
+and a block about 128 high stands at x ±100, y ±360..400. Marks outside it
+land in the walls (`layout` used y -695 and 760: both were). Write a clip's
+marks from where the floor is, and pass `within` the pit's middle. The
+charge sends everyone to Roshan's front (the side they came from, toward
+the camera), not behind him.
+
+## Room, sight and walking (`core/nav.ts`, `cinema/framing.ts`)
+
+Modlock has no nav-mesh query or hull trace (v0.1.116: `trace` is one line),
+so the cinema checks space with a handful of line traces. Puppets are
+non-solid props and unit bodies are excluded, so heroes never block these.
+
+- **Where the cast stands:** `standSpot(want, bodyOf(faceHeight), { search,
+  level, tolerance, views })` returns the nearest spot with room for the body
+  (`roomAt`: no wall at knee or chest height within its radius, no roof
+  overhead, floor under its edge all round, so it isn't half off the bridge),
+  on a floor near `level`. With `views` (eyes as a function of the feet) it
+  prefers a spot every eye sees the face from. With `within` (a point in the
+  room: the stage's middle, who the hero faces) it prefers a spot that sees
+  that point at head height: room and a floor are not enough, since a nook
+  behind a wall or under an overhang passes `roomAt` (Invoker stood in one
+  behind the Roshan pit's south-west wall, 64 below its floor, and every walk
+  from there was walled: he never moved and no shot saw him). `teleport`
+  passes `within: look`. Every layout uses it:
+  `ellipse`, `ring`, epic `stand` (also the rematch's `battleSpots`), the
+  photo rows (only a 45 nudge), Roshan's pit `layout` and the Aegis.
+- **Showcases** test candidates against the clip's own shots (each beat's
+  eye at held 0, `showcaseSpot`), up to 320 from the player on about the same
+  floor. `Clip.becomes` then moves the player's hidden hero and the way home
+  to that spot, so the camera still flies back into the hero it showed.
+- **The camera:** `Framer` (framing.ts) runs on every pose the director
+  plays. If something solid hides the look point (and the points 24 under
+  and over it), it tries swings round the subject (15 to 50 degrees), rises
+  (60, 120, with swings), wide swings with a rise, then pulling in in front of
+  the blocker; it keeps a fix while it still works and lets go as soon as
+  the shot's own pose is clear. A jump of over 150 in the shot's pose is a
+  cut: the fix is taken at once, else it eases (about 0.5 s). Moves blend
+  from the shot's own (raw) pose, so the fix never doubles. The log says
+  `view blocked: camera moved round it (beat ...)` when it acts.
+- **Walking:** `Battle.walk` asks `route(from, to, body)`: the straight line
+  if `reach` (floor sampled every 50, a step of at most 40 up or 60 down,
+  knee, chest and both shoulders clear, each ray level over the higher of
+  the two floors, so a stair or ramp isn't a wall) gets there, else one or two corners
+  out to either side, else as far as the straight walk goes (stopping at the
+  wall). Puppets follow the corners and turn at each. A walk that stopped
+  short sets `blockedUntil` (1.5 s): the skirmish fights from there instead
+  of re-sending it. `teleport` lands via `standSpot` (160 round, same
+  floor); a toss's `land` is cut short by `reach`. Moves need nothing
+  special: anything that moves a fighter goes through these.
+- Cost: a route is about five traces per 50 units; a corner search stops at
+  500 traces. Keep new per-frame code off `route`.
+
 ## Pitfalls (each was a real breakage)
 
 - **Entities reach the client only near the hero, not the camera.** A take
@@ -164,7 +219,11 @@ ceiling is about 640 over its floor: keep eyes under ~400 there.
 ## Test
 
 Follow `live-session` first (not while their `modlock dev` runs). Then
-`modlock dev --no-game -- cinematest` (or `--json --watch=false`) and read
+`modlock dev --no-game -- cinematest` (`cinematest roshan` plays only the
+Roshan film, `cinematest epic` the 2v2, the 5v5 and then Roshan, with no
+rehearsal); the Roshan film logs `[cinema] roshan beat '...'` (each
+Radiant hero's place, distance from Roshan, `hidden` if the beat's raw
+camera can't see it) and Invoker's walk to the Aegis (or `--json --watch=false`) and read
 `build/server.log` or stdout for `[cinematest]`, `[cinema]` and
 `[rehearsal]` lines: DOTALOCK's beats, the showcase and both epic takes (4 and 10)
 "ended by itself", and each hero's `errors 0` and `finisher felled the

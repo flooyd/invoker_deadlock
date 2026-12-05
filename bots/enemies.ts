@@ -19,12 +19,12 @@ import { add, forward, scale } from '../core/math'
 import type { HeroDefinition } from '../heroes/hero'
 import { heroById, heroes } from '../heroes/index'
 import { randomItems } from '../items'
-import { AiHero } from './hero'
+import { AiHero, aiHeroes } from './hero'
 
 const squads: Record<'enemies' | 'allies', AiHero[]> = { enemies: [], allies: [] }
 
-/** pickHeroes reads hero names (ids or names, several words included) and fills up to count at random. */
-export function pickHeroes(words: readonly string[], count: number): HeroDefinition[] | string {
+/** pickHeroes reads hero names (ids or names, several words included) and fills up to count at random (not the avoided ids, while others are left). */
+export function pickHeroes(words: readonly string[], count: number, avoid: readonly string[] = []): HeroDefinition[] | string {
   const playable = (d: HeroDefinition | undefined) => (d?.ai && d.look ? d : undefined)
   const picked: HeroDefinition[] = []
   for (let i = 0; i < words.length; ) {
@@ -37,7 +37,7 @@ export function pickHeroes(words: readonly string[], count: number): HeroDefinit
   }
   const pool = heroes.filter((h) => playable(h))
   while (picked.length < count && pool.length) {
-    const fresh = pool.filter((h) => !picked.includes(h))
+    const fresh = pool.filter((h) => !picked.includes(h) && !avoid.includes(h.id))
     const from = fresh.length ? fresh : pool
     picked.push(from[Math.floor(Math.random() * from.length)])
   }
@@ -92,9 +92,9 @@ export function squadReport(): string {
   return `Enemies: ${line('enemies')}. Allies: ${line('allies')}.`
 }
 
-/** squadHeroes are the ids of the heroes in the squads (their standing NPCs step aside). */
+/** squadHeroes are the ids of every AI hero in play: squads, /match, the rematch (their standing NPCs step aside). */
 export function squadHeroes(): string[] {
-  return [...squads.enemies, ...squads.allies].map((h) => h.def.id)
+  return aiHeroes().map((h) => h.def.id)
 }
 
 /** forgetSquads drops them (a new world: the bots are gone). */

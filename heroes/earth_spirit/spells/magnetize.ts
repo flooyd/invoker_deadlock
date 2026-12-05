@@ -54,11 +54,14 @@ export const magnetize: SimpleSpell = {
     }
     for (const t of inRadius(team, ctx.pawn.position, radius)) mark(t.entity, t.position, ctx.now)
     // One ticker runs while any enemy is magnetized (a second cast joins it).
-    const s = hero.state('magnetize_ticker', () => ({ running: false }))
-    if (s.running) return true
+    // lastRun: a world reload drops every ticker, so a stale running flag must not keep a new one from starting.
+    const s = hero.state('magnetize_ticker', () => ({ running: false, lastRun: 0 }))
+    if (s.running && ctx.now - s.lastRun < 0.5) return true
     s.running = true
+    s.lastRun = ctx.now
     let tick = 0
     addTicker((now, dt) => {
+      s.lastRun = now
       tick += dt
       const pulse = tick >= 1
       if (pulse) tick -= 1
@@ -92,6 +95,6 @@ export const magnetize: SimpleSpell = {
   dispose(hero) {
     for (const m of marksOf(hero).values()) m.fx.remove()
     marksOf(hero).clear()
-    hero.state('magnetize_ticker', () => ({ running: false })).running = false
+    hero.state('magnetize_ticker', () => ({ running: false, lastRun: 0 })).running = false
   },
 }

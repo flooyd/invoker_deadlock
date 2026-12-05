@@ -32,8 +32,15 @@ import { centaur } from './centaur'
 import { chaosKnight } from './chaos_knight'
 import { chen } from './chen'
 import { meepo } from './meepo'
+import { lina } from './lina'
+import { zuus } from './zuus'
+import { tidehunter } from './tidehunter'
+import { clinkz } from './clinkz'
+import { rattletrap } from './rattletrap'
+import { darkSeer } from './dark_seer'
+import { darkWillow } from './dark_willow'
 
-export const heroes: readonly HeroDefinition[] = [invoker, furion, puck, brewmaster, pudge, crystalMaiden, sniper, earthSpirit, tiny, juggernaut, ancientApparition, necrolyte, legionCommander, bristleback, lion, axe, witchdoctor, arcWarden, marci, abaddon, alchemist, antimage, bane, batrider, beastmaster, bloodSeeker, bountyHunter, broodmother, centaur, chaosKnight, chen, meepo]
+export const heroes: readonly HeroDefinition[] = [invoker, furion, puck, brewmaster, pudge, crystalMaiden, sniper, earthSpirit, tiny, juggernaut, ancientApparition, necrolyte, legionCommander, bristleback, lion, axe, witchdoctor, arcWarden, marci, abaddon, alchemist, antimage, bane, batrider, beastmaster, bloodSeeker, bountyHunter, broodmother, centaur, chaosKnight, chen, meepo, lina, zuus, tidehunter, clinkz, rattletrap, darkSeer, darkWillow]
 
 export const defaultHero = invoker
 

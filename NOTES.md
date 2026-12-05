@@ -1236,6 +1236,7 @@ cues: `say`, `gesture`, `card`, `title`).
   swelling every 3.2 s (`Overlay.title.glow`). The placement is on the clip,
   not the cue, so the title's element exists hidden before it fades in.
   Headless-tested (25 of 25 placed); not yet seen in game.
+- Modlock v0.1.116 has no nav-mesh or hull trace; cinema spawns, camera sight and puppet walks use line traces in `core/nav.ts` and `cinema/framing.ts` (2026-12-04).
 
 ## Map landmarks (dl_midtown entity lump, 2026-12-02)
 
@@ -1690,6 +1691,69 @@ kit. The `ai-heroes` skill has the procedures and pitfalls.
 - Unverified: Force Staff's dash on a human (the test bot faced its base's
   wall), Black King Bar's avatar and every item's look, whether AI heroes
   get stuck on mid's geometry, how many bots the game takes (six joined in the tests; a 5v5 rematch needs ten).
+
+## Lina, Zeus and Tidehunter (2026-12-04)
+
+Built with one `assets/build.ps1 lina zeus tidehunter -NoMount` (the user was
+playing), then one worker per hero (Oracle Command). Each spell's header has
+Dota's numbers and what differs. Lina and Zeus are Radiant (`ours`),
+Tidehunter Dire; all three have a cinema kit (`moves.ts`) and an estimated
+face height (Lina 62, Zeus 66, Tidehunter 80: not yet seen).
+
+- **Lina** (on `hero_gigawatt`): Dragon Slave runs the server's line at
+  1200/s alongside the self-flying particle; Light Strike Array 0.5 s then a
+  2.4 s stun; Laguna Blade 690 after 0.25 s from her hand. **Fiery Soul**
+  stacks from her own spell hits (`stoke`, once per cast): +10% attack
+  speed a stack (Dota's +28 would triple a shooter's rate), haste from 4
+  stacks (no fractional move speed for players).
+- **Zeus** (folder `zuus`, on `hero_gigawatt`): **Static Field** is a flat 5%
+  of current health on every spell hit, through `zap()` (no key). Arc
+  Lightning's cooldown is 2.5 s (no mana). Heavenly Jump is a `player.move`
+  arc, stopped by a wall trace; its looks are the `zuus_shard_*` particles.
+  Thundergod's Wrath hits enemy heroes only (players and AI heroes) and
+  won't cast with none alive.
+- **Tidehunter** (on `hero_atlas`): Gush's -6 armor is +26% to attacks on
+  the target (a hit filter). Kraken Shell blocks 75 (half from non-heroes)
+  of the mod's attacks and 30% of each Deadlock gun hit (at most the block);
+  it cleanses after 450 damage within 7 s. Anchor Smash weakens the
+  attacker's attacks 40% (hit filter + `incoming`). Ravage's server ring runs
+  at 725/s to 1250; heroes hit are stunned in place (lift moves mobs only).
+- Unverified in game: particle sizes (Light Strike Array's CP1, Ravage's
+  ring radii, Anchor Smash's CP2), Fiery Soul's flames on her hands, Heavenly
+  Jump's feel, Kraken Shell's gun share, the three face heights.
+
+## Bug hunt and targeting (2026-12-04)
+
+- **Targeting sees the game's creeps.** `enemiesOf` also lists the game's
+  own `npc_trooper`, `npc_trooper_neutral` and `npc_super_neutral` (kind
+  `'npc'`, read once a frame), so unit-target spells work on lane creeps and
+  neutrals. `pickTarget` now measures range level from the caster with
+  grace, takes the unit standing where the crosshair's trace stopped (a Dota
+  model riding a hidden body, or the floor at its feet), and `alongRay`
+  scores the body from feet to head. AI heroes, mobs and Roshan ignore
+  `'npc'` targets (bots/hero.ts foes, mobs/ai.ts, mobs/roshan.ts). Push and
+  lift still move mobs only.
+- **Reading bodies every frame upsets the mod's creeps** (2026-12-05): the
+  first version read every trooper's fields each frame (the AI calls
+  `enemiesOf` per unit per frame), the mod's own creep bodies included, and
+  the mid creeps drifted up the lane mid-fight (`creepstest`: positions
+  moving 100-400 between 12 s and 25 s; the baseline holds still). Now the
+  AI, Roshan, AI heroes and mob projectiles call `enemiesOf(team, false)`,
+  and `natives` skips every body in `addOwnedBodies` (mobs/ai.ts) and the
+  players' pawns. Even the `FindEntities` calls alone each frame left a
+  small drift, so keep the game-unit lookup to spells.
+- **`Marks` end by themselves** at their `until` (core/dotafx.ts), even when
+  nothing sweeps them: Witch Doctor's Maledict, Axe's Battle Hunger and
+  Marci's Dispose marks used to stay forever.
+- **Witch Doctor**: Maledict ends at 12 s (30 a second, Dota's), and drops
+  its look when the unit dies; Paralyzing Cask hits then bounces 6 times
+  (0.1 s apart, 1200 speed, 0.8 s stun), to any unit including creeps.
+- **Spells whose `frame` stops at death** now end on `died`: Cold Feet, Ice
+  Blast's tracer, Ice Vortex, Healing Ward. Tickers guarded by a "running"
+  flag (Curse of Avernus, Magnetize) restart after a world reload.
+- Numbers to Dota's: Chaos Bolt 900 speed, Earthbind 1200; the lasso breaks
+  when Batrider dies; Ice Blast shatters heroes and creeps (via `vitals`).
+- Not verified in game (the user was playing: no self-test ran).
 
 ## Breakages
 

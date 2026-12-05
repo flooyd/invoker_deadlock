@@ -10,7 +10,7 @@
 // particle reads before using it (the dota-particles skill).
 import { after, fireInput, type Vector, type WorldObject } from 'modlock'
 
-import { declare, fx, marker } from './effects'
+import { addTicker, declare, fx, marker } from './effects'
 import { compiledParticles } from './particles.gen'
 
 /** dotaFx is path when the Dota particle compiled, else fallback (both are precached if used). */
@@ -127,7 +127,11 @@ export class Marks {
     private readonly height = 0,
   ) {}
 
-  /** mark shows it on the unit until `until`, and reports whether the unit was unmarked before. */
+  /**
+   * mark shows it on the unit until `until`, and reports whether the unit was
+   * unmarked before. The mark ends by itself when its time runs out, even if
+   * nothing calls sweep (the caster died, swapped hero, or never sweeps).
+   */
   mark(entity: number, position: Vector, until: number): boolean {
     const old = this.on.get(entity)
     if (old) {
@@ -135,7 +139,14 @@ export class Marks {
       return false
     }
     const at = { ...position, z: position.z + this.height }
-    this.on.set(entity, { fx: playIf(this.resource, at, { parent: entity }), until })
+    const entry = { fx: playIf(this.resource, at, { parent: entity }), until }
+    this.on.set(entity, entry)
+    addTicker((now) => {
+      if (this.on.get(entity) !== entry) return false
+      if (now < entry.until) return true
+      this.drop(entity)
+      return false
+    })
     return true
   }
 

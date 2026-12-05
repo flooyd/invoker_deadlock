@@ -12,6 +12,7 @@ import { log, type Vector } from 'modlock'
 
 import { floorAt } from '../core/aim'
 import { add, forward, scale, sub } from '../core/math'
+import { bodyOf, standSpot } from '../core/nav'
 import { dotaModels, type DotaModelName } from '../core/models.gen'
 import { dotaPuppet } from '../core/puppet'
 import type { CastMember, Clip, Shot, Stagehand } from './clip'
@@ -101,7 +102,8 @@ function place(stage: Stage, cast: readonly CastMember[]): ReadonlyMap<string, M
     for (const offset of offsets) {
       const c = cast[next++]
       const spot = add(add(stage.center, scale(back, depth)), scale(side, (offset + shift) * rows.spacing))
-      const at = floorAt(up(spot, 0), 160, 300) ?? spot
+      // A nudge into the open if the spot is in the railing (small, so the rows keep their shape).
+      const at = standSpot(floorAt(up(spot, 0), 160, 300) ?? spot, bodyOf(c.height), { search: 45, level: stage.center.z, tolerance: 70 })
       const d = sub(lens, at)
       marks.set(c.id, { at, yaw: (Math.atan2(d.y, d.x) * 180) / Math.PI })
     }

@@ -72,7 +72,7 @@ New heroes are added a few at a time, in alphabetical order.
 - **Dota look and sound.** Each spell plays Dota's particle effects (with their control points), Dota's spell and impact sounds, and the hero's ability call-outs, kill, death and respawn lines.
 - **A Dota-style start.** The match opens at mid with the heroes lined up in two teams. Walk up to one and press **R** to hear it speak. Hold **R** to take it over: it becomes you, and the hero you were playing walks back to its place in the line.
 - **Cinema.** `/cinema <hero>` is a short film of a hero's kit. `/cinema epic` stages a 2v2 battle, `/cinema 10` a 5v5 and `/cinema roshan` a fight in Roshan's pit. `/photo` takes a group photo.
-- **AI heroes.** `/enemies` and `/allies` bring in heroes that fight with their real kits and items. `/rematch` fights the last cinema battle for real, and `/rematch join` puts you in it.
+- **AI heroes.** `/enemies` and `/allies` bring in heroes that fight with their real kits and items. `/rematch` fights the last cinema battle for real, and `/rematch join` puts you in it. `/match` is a 6v6 on the three lanes, you and five AI allies against six.
 - **Dota items.** `/buy` puts Blink Dagger, Black King Bar, Force Staff, Eul's Scepter, Shiva's Guard, Scythe of Vyse, Dagon or Refresher Orb on a free item key.
 - **Roshan.** He waits in the Mid Boss pit under the bridge and drops the Aegis.
 - **Multiplayer.** Friends can join your game with a join code.
@@ -162,6 +162,8 @@ Items: `blink` (Blink Dagger), `bkb` (Black King Bar), `force` (Force Staff), `e
 | `/bots [off]` | who's in and how the rematch stands; `off` sends every AI hero away |
 | `/rematch [join] [heroes...]` | fight the last cinema battle for real (or a 2v2 of the heroes named, random when none). `join` makes you the first Radiant hero |
 | `/rematch status`, `/rematch off` | how it's going; end it |
+| `/match [west\|mid\|east] [heroes...]` | a 6v6 on the three lanes: you and five AI allies against six AI enemies, two per lane per side. You start in your base in the lane named (random when none); named heroes are your allies first, then the enemies. They walk their lanes, fight, go home to heal, and come back after dying |
+| `/match status`, `/match off` | the score and each lane; end it |
 
 ### Cinema
 

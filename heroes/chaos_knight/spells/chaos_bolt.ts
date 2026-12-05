@@ -3,7 +3,7 @@
 // random: the longer the stun, the less the damage.
 //
 // Dota's top level: 600 range, 2-3.25 s stun, 180-410 damage (inversely
-// linked), 700 speed, 10 s cooldown. The look is Dota's
+// linked), 900 speed, 10 s cooldown. The look is Dota's
 // chaos_knight_chaos_bolt flying to it (core/homing), with ChaosBolt.Cast
 // and ChaosBolt.Impact.
 import { dotaSound } from '../../../core/dotasound'
@@ -17,7 +17,7 @@ import { hurt } from '../../spell'
 import type { SimpleSpell } from '../../simple'
 
 const range = 600
-const speed = 700
+const speed = 900
 const stunMin = 2
 const stunMax = 3.25
 const damageMin = 180

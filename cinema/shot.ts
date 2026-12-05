@@ -10,6 +10,12 @@ export interface Pose {
   readonly look: Vector
   /** fov is the horizontal field of view in degrees. */
   readonly fov: number
+  /**
+   * subjects are the points the shot must show (a group shot's fighters),
+   * when there is more than the one it looks at: the framer keeps them all
+   * in the picture and judges its view by them (framing.ts).
+   */
+  readonly subjects?: readonly Vector[]
 }
 
 /** anglesOf turns a pose into the camera's facing (Source: pitch is positive looking down). */

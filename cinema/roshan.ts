@@ -22,12 +22,13 @@
 // The fight is filmed like /cinema epic, from one still camera, under the
 // pit's ceiling (z about -190, 640 above the floor); only the ambush and the
 // finale cut away.
-import type { Vector } from 'modlock'
+import { log, type Vector } from 'modlock'
 
 import { floorAt } from '../core/aim'
 import { dotaOnly } from '../core/dotafx'
 import { sound, soundAtPoint } from '../core/effects'
 import { add, distance, flat, forward, scale, sub } from '../core/math'
+import { bodyOf, sees, standSpot } from '../core/nav'
 import { dotaModels, type DotaModelName } from '../core/models.gen'
 import { dotaPuppet } from '../core/puppet'
 import { greetings, voices } from '../core/voice.gen'
@@ -37,7 +38,7 @@ import type { Beat, CastMember, Clip, Cue, Scene, Shot, Stagehand } from './clip
 import type { EpicHero } from './epic'
 import { kits } from './moves'
 import { faceHeights } from './showcase'
-import { portrait, wide } from './shots'
+import { fit, portrait, wide } from './shots'
 import type { Mark, Stage } from './stage'
 
 const blinkOut = dotaOnly('particles/items_fx/blink_dagger_start.vpcf')
@@ -66,12 +67,13 @@ function pitStage(): Stage {
   return { center: pit(), yaw: 90 }
 }
 
-/** The battle camera: still, high off the pit's south-west side, under the ceiling. */
-function field(bearing = 215, back = 720, height = 360, fov = 66): Shot {
-  return (scene) => {
-    const c = add(scene.stage.center, scale(yawVector(scene.stage.yaw), -120))
-    return { eye: up(add(c, scale(yawVector(scene.stage.yaw + bearing), back)), height), look: up(c, 50), fov }
-  }
+/**
+ * The battle camera: high off the pit's south-west side, under the ceiling,
+ * and still, but it reframes (eases out or in) whenever a fighter nears the
+ * picture's edge, so nobody fights off camera (shots.ts fit).
+ */
+function field(fighters: () => readonly Vector[]): Shot {
+  return fit(fighters, { bearing: 215, pitch: 27, fov: 66, near: 520, far: 1100, room: 0.72, still: true })
 }
 
 /** around frames a point on the stage (the Aegis, the fallen Roshan) from low and near, drifting. */
@@ -210,6 +212,10 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
   for (const h of heroes) prepareAttack(h.id, h.model)
 
   let battle: Battle | undefined
+  /** inFight is the chest of every fighter standing and seen (not the hidden Dire, not the fallen), for the shots that keep them all in frame. */
+  const inFight = (side?: string): Vector[] => (battle?.fighters ?? []).filter((f) => f.alive && f.alpha > 0 && (!side || f.side === side)).map((f) => f.chest())
+  // One battle camera from the versus card to the last blow, so it holds its framing from beat to beat.
+  const battleShot = field(() => inFight())
   let hidden = false
   let aegis: { prop?: { remove(): void }; glow?: { remove(now?: boolean): void }; at: Vector } | undefined
   const act = (at: number, fn: (b: Battle, hand: Stagehand) => void): Cue => ({
@@ -272,18 +278,22 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
       'charge',
       2.6,
       [
-        act(0, (b) => {
+        act(0, (b, hand) => {
           const r = rosh(b)
           allOnRoshan(b)
           r.foe = b.fighter(tank)
           // Melee heroes run in to his flanks; the ranged ones step up and stay off.
+          // All on his front, the side they came in from (the camera's): an arc
+          // a1 to a4, left to right, each spot in the open in the pit.
+          const front = flat(sub(sideAt(hand.scene, 'a'), r.pos))
+          const yaw = (Math.atan2(front.y, front.x) * 180) / Math.PI
           a.forEach((s, i) => {
             const f = b.fighter(s)
             if (!f) return
-            const side = (i - (a.length - 1) / 2) * 40
+            const side = (i - (a.length - 1) / 2) * 45
             const off = melee(s) ? 135 + roshanSize : 470
-            const from = scale(yawVector(r.yaw + 180 + side), off)
-            b.walk(f, onFloor(add(r.pos, from)), 430)
+            const want = onFloor(add(r.pos, scale(yawVector(yaw + side), off)))
+            b.walk(f, standSpot(want, f.body, { search: 120, level: r.pos.z, tolerance: 40, within: r.pos }), 430)
           })
         }),
         act(1.4, (b) => (b.skirmish = true)),
@@ -300,22 +310,18 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
   ]
   const ambush: Beat = {
     label: 'ambush',
-    shot: (scene, held) => {
-      // From behind the Radiant, the two blinking in on either side.
-      const c = add(scene.stage.center, scale(yawVector(scene.stage.yaw), -200))
-      const eye = up(add(c, scale(yawVector(scene.stage.yaw + 160 + 3 * held), 560)), 240)
-      return { eye, look: up(c, 60), fov: 72 }
-    },
+    // From behind the Radiant, the two blinking in on either side: everyone in frame.
+    shot: fit(() => inFight(), { bearing: 160, spin: 3, pitch: 23, fov: 72, near: 400, far: 1100, room: 0.75, still: true }),
     move: { seconds: 0.6, path: 'orbit' },
     hold: 3.4,
     cues: [
-      act(0, (b) => {
+      act(0, (b, hand) => {
         const r = rosh(b)
         d.forEach((s, i) => {
           const f = b.fighter(s)
           if (!f) return
-          const side = i === 0 ? -1 : 1
-          const spot = onFloor(add(add(r.pos, scale(yawVector(r.yaw + 180), 380)), scale(yawVector(r.yaw + 90), side * 430)))
+          // Either side of the Radiant (in front of Roshan, on the pit's floor).
+          const spot = onFloor(add(hand.scene.stage.center, add(scale(yawVector(90), -150), scale(yawVector(0), (i === 0 ? -1 : 1) * 420))))
           b.fx(blinkOut, f.pos, { seconds: 2 })
           b.teleport(f, spot, r.pos)
           b.fade(f, 255)
@@ -384,7 +390,8 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
       cues: [
         act(-1.6, (b) => {
           const r = rosh(b)
-          const at = onFloor(add(r.pos, scale(yawVector(r.yaw), roshanSize + 90)))
+          // In front of him, in the open (he may have turned to face a wall).
+          const at = standSpot(onFloor(add(r.pos, scale(yawVector(r.yaw), roshanSize + 90))), { radius: 30, height: 40 }, { search: 160, level: r.pos.z, tolerance: 40, within: r.pos })
           aegis = { at }
           aegis.prop = b.prop(aegisModel, up(at, 8), r.yaw + 180, { scale: 1.6 })
           aegis.glow = b.fx(roshanFx.aegisDropped, at)
@@ -394,13 +401,14 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
     },
     {
       label: 'immortality',
-      shot: (scene, held) => {
-        const at = aegisAt(scene)
-        const m = scene.marks.get(a1)
-        const c = m ? mean([at, m.at]) : at
-        const eye = up(add(c, scale(yawVector(scene.stage.yaw + 210 + 4 * held), 330)), 110)
-        return { eye, look: up(c, 55), fov: 55 }
-      },
+      // Invoker where he is now and the Aegis, both in frame, closing in as he walks to it.
+      shot: fit(
+        (scene) => {
+          const inv = battle?.fighter(a1)
+          return [up(aegisAt(scene), 30), ...(inv?.alive ? [inv.chest()] : [])]
+        },
+        { bearing: 210, spin: 4, pitch: 18, fov: 55, near: 260, far: 900, room: 0.55 },
+      ),
       move: { seconds: 1.4, path: 'orbit' },
       hold: 5.4,
       cues: [
@@ -409,7 +417,10 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
           if (!inv || !aegis) return
           inv.busyUntil = 0
           const spot = aegis.at
-          const walk = b.walk(inv, add(spot, scale(flat(sub(inv.pos, spot)), 40)), 300)
+          // A walk, not a run, there in about two seconds (he takes it before his line at 2.4).
+          const to = add(spot, scale(flat(sub(inv.pos, spot)), 40))
+          const walk = b.walk(inv, to, Math.max(240, distance(inv.pos, to) / 2.0))
+          log(`[cinema] roshan: ${a1} walks to the Aegis from ${Math.round(inv.pos.x)},${Math.round(inv.pos.y)}: ${walk.toFixed(1)} s, ends ${Math.round(distance(inv.walk?.to ?? inv.pos, spot))} from it${walk > 2.3 ? ' (after his line)' : ''}`)
           b.later(walk + 0.1, () => {
             aegis?.prop?.remove()
             aegis?.glow?.remove(true)
@@ -438,11 +449,8 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
     if (k) cues.push({ at: 0.8, voice: k, who: a2 })
     return {
       label: 'victory',
-      shot: (scene, held) => {
-        const c = sideAt(scene, 'a')
-        const eye = up(add(c, scale(yawVector(scene.stage.yaw + 200 + 5 * held), 430 + 10 * held)), 90 + 18 * held)
-        return { eye, look: up(c, 55), fov: 60 }
-      },
+      // The Radiant still standing, rising and drifting round.
+      shot: fit(() => inFight('a'), { bearing: 200, spin: 5, pitch: 10, rise: 2, fov: 60, near: 380, far: 1000, room: 0.6 }),
       move: { seconds: 2.0, path: 'orbit' },
       hold: 0.8 + (k?.seconds ?? 1.5) + 3.0,
       cues,
@@ -486,7 +494,7 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
     ...intro,
     {
       label: 'versus',
-      shot: field(),
+      shot: battleShot,
       move: { seconds: 2.2, path: 'line', ease: 'inOut' },
       hold: 2.2,
       cues: [
@@ -494,12 +502,29 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
         { at: 2.0, title: false },
       ],
     },
-    ...fight.map(([label, hold, cues]): Beat => ({ label, shot: field(), move: { seconds: 0, path: 'cut' }, hold, cues })),
+    ...fight.map(([label, hold, cues]): Beat => ({ label, shot: battleShot, move: { seconds: 0, path: 'cut' }, hold, cues })),
     ambush,
-    ...turn.map(([label, hold, cues], i): Beat => ({ label, shot: field(), move: { seconds: i === 0 ? 0.6 : 0, path: i === 0 ? 'orbit' : 'cut' }, hold, cues })),
+    ...turn.map(([label, hold, cues], i): Beat => ({ label, shot: battleShot, move: { seconds: i === 0 ? 0.6 : 0, path: i === 0 ? 'orbit' : 'cut' }, hold, cues })),
     ...finale,
     victory(),
   ]
+
+  // The log: each beat's end, where every Radiant hero stands and whether
+  // the beat's own camera (before framing.ts) sees them (cinematest roshan).
+  const where = (label: string, shot: Shot, hold: number): Cue => ({
+    at: Math.max(0.1, hold - 0.05),
+    act: (hand) => {
+      if (!battle) return
+      const eye = shot(hand.scene, hold).eye
+      const r = battle.fighter('rosh')
+      const ps = a.map((s) => battle?.fighter(s)).filter((f): f is Fighter => f !== undefined).map((f) => {
+        const seen = sees(eye, up(f.pos, f.spec.height)) ? '' : ' hidden'
+        return `${f.slot} ${Math.round(f.pos.x)},${Math.round(f.pos.y)},${Math.round(f.pos.z)} ${r ? Math.round(distance(f.pos, r.pos)) : '-'} off${seen}`
+      })
+      log(`[cinema] roshan beat '${label}': ${ps.join(' | ')}`)
+    },
+  })
+  const logged = beats.map((bt): Beat => ({ ...bt, cues: [...(bt.cues ?? []), where(bt.label, bt.shot, bt.hold)] }))
 
   return {
     id: 'roshan',
@@ -512,7 +537,7 @@ export function roshanClip(invoker: EpicHero, others: readonly EpicHero[]): Clip
       battle = new Battle(specs, marks)
       return marks
     },
-    beats,
+    beats: logged,
     ends: true,
     preroll: { move: { seconds: 3.2, path: 'line' }, hold: 4 },
     leave: { seconds: 3, path: 'orbit' },
@@ -544,13 +569,25 @@ function layout(stage: Stage, a: readonly string[], d: readonly string[]): Map<s
   const fwd = yawVector(stage.yaw)
   const right = yawVector(stage.yaw - 90)
   const marks = new Map<string, Mark>()
-  marks.set('rosh', { at: onFloor(add(stage.center, scale(fwd, 120))), yaw: stage.yaw + 180 })
+  // Each in the open on the pit's floor, not in its walls (core/nav.ts).
+  const floor = onFloor(stage.center).z
+  // within: the pit's middle, so no mark lands in a nook behind its walls.
+  const middle = { ...stage.center, z: floor }
+  const open = (v: Vector, radius = 0) => standSpot(onFloor(v), radius ? { ...bodyOf(roshanHeight), radius } : bodyOf(), { search: 140, level: floor, tolerance: 40, within: middle })
+  marks.set('rosh', { at: open(add(stage.center, scale(fwd, 120)), 56), yaw: stage.yaw + 180 })
+  // The pit's floor is an octagon about 1300 across; its south mouth narrows
+  // to x -320..440 at y -480, and a waist-high block stands at x ±100, y -380
+  // (modlock dev --no-game -- cinematest roshan, the survey in NOTES.md). The
+  // Radiant stand in a line just inside the mouth, either side of the block.
+  const across = [-280, -150, 160, 300]
   a.forEach((s, i) => {
     const k = i - (a.length - 1) / 2
-    marks.set(s, { at: onFloor(add(stage.center, add(scale(fwd, -620 - Math.abs(k) * 50), scale(right, k * 150)))), yaw: stage.yaw })
+    const x = across[i] ?? k * 150
+    marks.set(s, { at: open(add(stage.center, add(scale(fwd, -455 - (Math.abs(k) > 1 ? 20 : 0)), scale(right, x)))), yaw: stage.yaw })
   })
+  // The Dire wait unseen inside the north end, behind Roshan.
   d.forEach((s, i) => {
-    marks.set(s, { at: onFloor(add(stage.center, add(scale(fwd, 760), scale(right, (i ? 1 : -1) * 200)))), yaw: stage.yaw + 180 })
+    marks.set(s, { at: open(add(stage.center, add(scale(fwd, 560), scale(right, (i ? 1 : -1) * 150)))), yaw: stage.yaw + 180 })
   })
   return marks
 }

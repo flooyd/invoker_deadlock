@@ -22,6 +22,7 @@ import { dotaModels, dotaScale, type DotaModelName } from '../core/models.gen'
 import { type Puppet, setPlaybackRate } from '../core/puppet'
 import { resident } from '../core/resident'
 import { floorAt } from '../core/aim'
+import { type Body, bodyOf, pathLength, reach, route, standSpot } from '../core/nav'
 import { abilityGroup } from '../core/voice'
 import { type VoiceLine, voices } from '../core/voice.gen'
 import type { Stagehand } from './clip'
@@ -96,7 +97,12 @@ export class Fighter {
   chestMark?: WorldObject
   /** wantYaw is where it is turning to. */
   wantYaw: number
-  walk?: { from: Vector; to: Vector; start: number; seconds: number; then?: () => void }
+  /** walk follows path (the corners round what is in the way, then the end) from `from`. */
+  walk?: { from: Vector; to: Vector; path: readonly Vector[]; length: number; start: number; seconds: number; then?: () => void }
+  /** blockedUntil: its last walk stopped at a wall, so the skirmish doesn't send it again until then. */
+  blockedUntil = 0
+  /** body is the room it takes (for walls on its walks). */
+  readonly body: Body
   lift?: { start: number; seconds: number; height: number; from: Vector; to: Vector }
   jolt?: { start: number; dir: Vector }
   alpha = 255
@@ -108,6 +114,8 @@ export class Fighter {
     this.pos = at.at
     this.yaw = at.yaw
     this.wantYaw = at.yaw
+    const b = bodyOf(spec.height)
+    this.body = { radius: b.radius + (spec.size ?? 0) * 0.5, height: b.height }
   }
 
   get slot(): string {
@@ -419,9 +427,20 @@ export class Battle {
   /** walk moves f to `to` at speed (running), then calls then. A boss isn't moved by others' spells (stride moves it). */
   walk(f: Fighter, to: Vector, speed = 340, then?: () => void): number {
     if (f.spec.boss && !this.striding) return 0
-    const seconds = Math.max(0.15, distance(f.pos, to) / speed)
-    f.walk = { from: f.pos, to, start: this.now, seconds, then }
-    f.face(to)
+    // Round what stands in the way, or up to it (core/nav.ts): never through a wall.
+    const path = route(f.pos, to, f.body)
+    const end = path[path.length - 1]
+    if (Math.hypot(end.x - to.x, end.y - to.y) > 60) f.blockedUntil = this.now + 1.5
+    const length = pathLength(f.pos, path)
+    // Walled in where it stands: it turns to look, and doesn't run on the spot.
+    if (length < 8) {
+      f.face(to)
+      if (then) this.later(0, () => this.safely(then))
+      return 0
+    }
+    const seconds = Math.max(0.15, length / speed)
+    f.walk = { from: f.pos, to: end, path, length, start: this.now, seconds, then }
+    f.face(path[0])
     return seconds
   }
 
@@ -441,7 +460,9 @@ export class Battle {
   teleport(f: Fighter, to: Vector, look?: Vector): void {
     if (f.spec.boss) return
     f.walk = undefined
-    f.pos = floorAt(to, 80, 240) ?? to
+    // Into the open near `to`, on about the floor it left (not inside a wall or off the bridge).
+    // In the room with who it faces (or where it left), not in a nook behind a wall.
+    f.pos = standSpot(to, f.body, { search: 160, level: (floorAt(to, 80, 240) ?? f.pos).z, tolerance: 70, within: look ?? f.pos })
     if (look) {
       f.face(look)
       f.yaw = f.wantYaw
@@ -463,7 +484,9 @@ export class Battle {
     }
     if (o.lift) {
       f.walk = undefined
-      f.lift = { start: this.now, seconds: o.lift.seconds, height: o.lift.height, from: f.pos, to: o.lift.land ?? f.pos }
+      // Thrown as far as the floor goes that way: short of a wall or the bridge's edge.
+      const land = o.lift.land ? reach(f.pos, o.lift.land, f.body) : f.pos
+      f.lift = { start: this.now, seconds: o.lift.seconds, height: o.lift.height, from: f.pos, to: land }
     }
     if (o.stun) this.stun(f, o.stun)
   }
@@ -689,11 +712,17 @@ export class Battle {
     const look = attackLooks.get(f.hero)
     const d = distance(f.pos, t.pos)
     const size = (t.spec.size ?? 0) + (f.spec.size ?? 0)
-    if (look?.melee && d > 190 + size) {
+    // A walk that stopped at a wall isn't tried again at once: it fights from where it stands.
+    const walled = this.now < f.blockedUntil
+    if (look?.melee && d > 190 + size && !walled) {
       this.stride(f, add(t.pos, scale(flat(sub(f.pos, t.pos)), 135 + size)), f.spec.boss ? 200 : 340)
       return
     }
-    if (!look?.melee && d > 750) {
+    if (look?.melee && d > 320 + size) {
+      f.face(t.pos)
+      return
+    }
+    if (!look?.melee && d > 750 && !walled) {
       this.walk(f, add(t.pos, scale(flat(sub(f.pos, t.pos)), 450)))
       return
     }
@@ -713,7 +742,20 @@ export class Battle {
     if (f.walk) {
       const w = f.walk
       const k = Math.min(1, (this.now - w.start) / w.seconds)
-      f.pos = add(w.from, scale(sub(w.to, w.from), k))
+      // Along the route's legs, turning at each corner.
+      let left = k * w.length
+      let a = w.from
+      for (const p of w.path) {
+        const leg = Math.hypot(p.x - a.x, p.y - a.y)
+        if (left <= leg || p === w.to) {
+          const u = leg > 1e-3 ? Math.min(1, left / leg) : 1
+          f.pos = add(a, scale(sub(p, a), u))
+          if (u < 1) f.face(p)
+          break
+        }
+        left -= leg
+        a = p
+      }
       stepped = k < 1
       if (k >= 1) {
         f.walk = undefined

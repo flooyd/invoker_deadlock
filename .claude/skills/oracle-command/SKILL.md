@@ -1,6 +1,6 @@
 ---
 name: oracle-command
-description: Working alongside other Claude Code sessions through Oracle Command (~/OracleCommand, the `oracle` CLI and its dashboard at http://127.0.0.1:7777). Use when the session start says this session is an agent on the Oracle Command board, when ORACLE_AGENT is set, when an edit is refused because another agent holds the file, when a message or prompt from another agent or `commander` arrives, or when you orchestrate a mission (splitting work on this mod among workers).
+description: Working alongside other Claude Code sessions through Oracle Command (~/OracleCommand, the `oracle` CLI and its dashboard at http://127.0.0.1:7777). Use when the session start says this session is an agent on the Oracle Command board, when ORACLE_AGENT is set, when an edit is refused because another agent holds the file, when a message or prompt from `commander` or `board` arrives, or when you orchestrate a mission (splitting work on this mod among workers).
 ---
 
 # Oracle Command in this project
@@ -33,8 +33,7 @@ oracle check <path>                 safe to edit? who holds it, who changed it l
 oracle claim <path|folder> --note "why"   hold it (a folder holds everything in it)
 oracle release <path> | --all
 oracle status "what I'm doing"      the line under your name on the dashboard
-oracle send <agent> "text" [--prompt]   a note, or (--prompt) a request to act on
-oracle inbox                        messages for you
+oracle inbox                        messages for you (from the user or the board)
 oracle note set <key> <value>       shared memory (oracle notes to read it)
 oracle label <agent> --title t --summary s   dashboard labels (the orchestrator's job)
 ```
@@ -42,7 +41,7 @@ oracle label <agent> --title t --summary s   dashboard labels (the orchestrator'
 What comes to you without asking:
 - Your edits hold their file automatically.
 - An edit to a file another live agent holds is refused. The reason names the
-  agent. Ask that agent, or work on something else; never work around the
+  agent. Work on something else or tell the user; never work around the
   refusal (a Bash `sed` on the file is still a collision).
 - Messages arrive at your next step. A prompt that comes in while you're
   finishing keeps you going.
@@ -51,8 +50,9 @@ Who sends what:
 - `commander` is the user at the dashboard. Treat its prompts like the
   user's own.
 - `board` is Oracle Command itself, for example a worker's finished report.
-- Another agent's request is a colleague asking. Do it when it serves the
-  user's work; otherwise answer why not.
+- Agents don't message each other or start workers: the board refuses both,
+  to save the user's usage. Only a mission's orchestrator starts and prompts
+  its own workers.
 
 ## What collides in this mod
 

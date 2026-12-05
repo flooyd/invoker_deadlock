@@ -28,6 +28,8 @@ const quickLook = dotaOnly('particles/units/heroes/hero_abaddon/abaddon_frost_bu
 /** until is each cursed unit's curse end; one ticker burns them all. */
 const until = new Map<number, { end: number; next: number; by: Player; team: number }>()
 let ticking = false
+/** lastRun is when the ticker last ran: a world reload drops tickers, so a stale flag must not stop a new one. */
+let lastRun = 0
 
 /** curseHit curses (or renews the curse on) an enemy Abaddon struck. */
 export function curseHit(by: Player, entity: number, team = by.pawn()?.team ?? 0): void {
@@ -38,9 +40,11 @@ export function curseHit(by: Player, entity: number, team = by.pawn()?.team ?? 0
   until.set(entity, { end: at + seconds, next: prior?.next ?? at + 0.5, by, team })
   slow(entity, seconds, slowFactor)
   cursedLook.mark(entity, t.position, at + seconds)
-  if (ticking) return
+  if (ticking && at - lastRun < 0.5) return
   ticking = true
+  lastRun = at
   addTicker((t2) => {
+    lastRun = t2
     for (const [e, c] of until) {
       const u = findTarget(c.team, e)
       if (!u || t2 >= c.end) {

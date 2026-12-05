@@ -191,6 +191,17 @@ export const greetings: Readonly<Record<string, readonly VoiceLine[]>> = {
     { event: "Dota.VO.legion_commander.legcom_spawn_04", text: "It's Commander Tresdin to you.", seconds: 1.95 },
     { event: "Dota.VO.legion_commander.legcom_spawn_05", text: "Whatever they brought, it won't be enough.", seconds: 3.6 },
   ],
+  "lina": [
+    { event: "Dota.VO.lina.lina_spawn_01", text: "Lina!", seconds: 0.78 },
+    { event: "Dota.VO.lina.lina_spawn_02", text: "Lina here.", seconds: 1.09 },
+    { event: "Dota.VO.lina.lina_spawn_03", text: "The heat is on.", seconds: 1.98 },
+    { event: "Dota.VO.lina.lina_spawn_04", text: "Let it burn!", seconds: 1.38 },
+    { event: "Dota.VO.lina.lina_spawn_05", text: "Let's get a fire going!", seconds: 1.93 },
+    { event: "Dota.VO.lina.lina_spawn_06", text: "I'm on fire!", seconds: 1.46 },
+    { event: "Dota.VO.lina.lina_spawn_07", text: "I've got fire in my eyes!", seconds: 2.16 },
+    { event: "Dota.VO.lina.lina_spawn_08", text: "Wanna play with fire?", seconds: 1.38 },
+    { event: "Dota.VO.lina.lina_spawn_09", text: "Watch it, I'm hot.", seconds: 1.88 },
+  ],
   "lion": [
     { event: "Dota.VO.lion.lion_spawn_01", text: "Lion.", seconds: 1.38 },
     { event: "Dota.VO.lion.lion_spawn_02", text: "I am Lion.", seconds: 2.4 },
@@ -243,6 +254,17 @@ export const greetings: Readonly<Record<string, readonly VoiceLine[]>> = {
     { event: "Dota.VO.sniper.snip_spawn_06", text: "I call the shots around here.", seconds: 2.01 },
     { event: "Dota.VO.sniper.snip_spawn_07", text: "Sniper here! Time for target practice.", seconds: 3.23 },
   ],
+  "tidehunter": [
+    { event: "Dota.VO.tidehunter.tide_spawn_01", text: "I am Tidehunter.", seconds: 2.81 },
+    { event: "Dota.VO.tidehunter.tide_spawn_02", text: "The tide is rolling out.", seconds: 3 },
+    { event: "Dota.VO.tidehunter.tide_spawn_03", text: "Tide and Tidehunter wait for no man.", seconds: 5.29 },
+    { event: "Dota.VO.tidehunter.tide_spawn_04", text: "I step from the sea.", seconds: 2.63 },
+    { event: "Dota.VO.tidehunter.tide_spawn_05", text: "A sea-change is coming.", seconds: 3.88 },
+    { event: "Dota.VO.tidehunter.tide_spawn_06", text: "We enter uncharted waters.", seconds: 3.7 },
+    { event: "Dota.VO.tidehunter.tide_spawn_07", text: "Time to make waves.", seconds: 3.15 },
+    { event: "Dota.VO.tidehunter.tide_spawn_08", text: "The hunt begins.", seconds: 2.66 },
+    { event: "Dota.VO.tidehunter.tide_spawn_09", text: "Tidehunter.", seconds: 1.33 },
+  ],
   "tiny": [
     { event: "Dota.VO.tiny.tiny_spawn_01", text: "I am Tiny.", seconds: 2.14 },
     { event: "Dota.VO.tiny.tiny_spawn_02", text: "Tiny here.", seconds: 1.59 },
@@ -259,6 +281,16 @@ export const greetings: Readonly<Record<string, readonly VoiceLine[]>> = {
     { event: "Dota.VO.witchdoctor.wdoc_spawn_02", text: "Witch Doctor!", seconds: 1.59 },
     { event: "Dota.VO.witchdoctor.wdoc_spawn_03", text: "Witch doctor you expecting?", seconds: 2.84 },
     { event: "Dota.VO.witchdoctor.wdoc_spawn_04", text: "With bones and spells I come.", seconds: 2.61 },
+  ],
+  "zuus": [
+    { event: "Dota.VO.zuus.zuus_spawn_01", text: "Zeus!", seconds: 1.22 },
+    { event: "Dota.VO.zuus.zuus_spawn_02", text: "It's true. I am Zeus.", seconds: 2.92 },
+    { event: "Dota.VO.zuus.zuus_spawn_03", text: "I am Zeus! You heard me.", seconds: 3.6 },
+    { event: "Dota.VO.zuus.zuus_spawn_04", text: "Your god has arrived.", seconds: 2.68 },
+    { event: "Dota.VO.zuus.zuus_spawn_05", text: "Make your offerings. Zeus is here.", seconds: 3.21 },
+    { event: "Dota.VO.zuus.zuus_spawn_06", text: "Your prayers are answered.", seconds: 2.79 },
+    { event: "Dota.VO.zuus.zuus_spawn_07", text: "I descend to walk among mortals.", seconds: 3.86 },
+    { event: "Dota.VO.zuus.zuus_spawn_08", text: "Time to play god.", seconds: 2.01 },
   ],
 }
 
@@ -1551,6 +1583,41 @@ export const voices: Readonly<Record<string, Readonly<Record<string, readonly Vo
       { event: "Dota.VO.legion_commander.legcom_dem_duelhero_06", text: "Let's brawl!", seconds: 1.64 },
     ],
   },
+  "lina": {
+    "cast": [
+      { event: "Dota.VO.lina.lina_cast_01", text: "It's fire time!", seconds: 1.59 },
+      { event: "Dota.VO.lina.lina_cast_02", text: "A slow burn!", seconds: 1.72 },
+      { event: "Dota.VO.lina.lina_cast_03", text: "Fire in the hole!", seconds: 1.49 },
+    ],
+    "ability_lightstrike": [
+      { event: "Dota.VO.lina.lina_ability_lightstrike_01", text: "Run, I don't mind.", seconds: 1.85 },
+      { event: "Dota.VO.lina.lina_ability_lightstrike_02", text: "Run, if you can.", seconds: 1.77 },
+      { event: "Dota.VO.lina.lina_ability_lightstrike_03", text: "Fireball!", seconds: 1.15 },
+      { event: "Dota.VO.lina.lina_ability_lightstrike_04", text: "Up in smoke.", seconds: 1.15 },
+      { event: "Dota.VO.lina.lina_ability_lightstrike_05", text: "Ashes to ashes.", seconds: 1.98 },
+    ],
+    "kill": [
+      { event: "Dota.VO.lina.lina_kill_01", text: "That was hot!", seconds: 0.99 },
+      { event: "Dota.VO.lina.lina_kill_02", text: "That wasn't too bright.", seconds: 2.06 },
+      { event: "Dota.VO.lina.lina_kill_03", text: "What a punk.", seconds: 1.15 },
+      { event: "Dota.VO.lina.lina_kill_04", text: "Got a light?", seconds: 1.07 },
+      { event: "Dota.VO.lina.lina_kill_05", text: "Burns, doesn't it?", seconds: 1.77 },
+    ],
+    "death": [
+      { event: "Dota.VO.lina.lina_death_01", text: "No!", seconds: 1.02 },
+      { event: "Dota.VO.lina.lina_death_02", text: "Hot or not?", seconds: 2.35 },
+      { event: "Dota.VO.lina.lina_death_03", text: "My fire is quenched.", seconds: 2.32 },
+      { event: "Dota.VO.lina.lina_death_04", text: "Who put me out?", seconds: 1.33 },
+      { event: "Dota.VO.lina.lina_death_05", text: "Death warmed over.", seconds: 2.16 },
+    ],
+    "respawn": [
+      { event: "Dota.VO.lina.lina_respawn_01", text: "Baptism by fire.", seconds: 1.85 },
+      { event: "Dota.VO.lina.lina_respawn_02", text: "Can't put me out that easily.", seconds: 1.64 },
+      { event: "Dota.VO.lina.lina_respawn_03", text: "That was just a warm-up.", seconds: 1.51 },
+      { event: "Dota.VO.lina.lina_respawn_04", text: "Let's heat things up.", seconds: 1.77 },
+      { event: "Dota.VO.lina.lina_respawn_05", text: "Is it me or is it getting hot in here?", seconds: 3.36 },
+    ],
+  },
   "lion": {
     "cast": [
       { event: "Dota.VO.lion.lion_cast_01", text: "Ow, time for strong-arm tactics.", seconds: 3.47 },
@@ -1843,6 +1910,41 @@ export const voices: Readonly<Record<string, Readonly<Record<string, readonly Vo
       { event: "Dota.VO.sniper.snip_respawn_05", text: "I'll stick to my guns.", seconds: 1.77 },
     ],
   },
+  "tidehunter": {
+    "cast": [
+      { event: "Dota.VO.tidehunter.tide_cast_01", text: "From the shallows!", seconds: 2.48 },
+      { event: "Dota.VO.tidehunter.tide_cast_02", text: "To the far shores!", seconds: 2.92 },
+    ],
+    "ability_gush": [
+      { event: "Dota.VO.tidehunter.tide_ability_gush_01", text: "Think of it as caviar.", seconds: 1.77 },
+      { event: "Dota.VO.tidehunter.tide_ability_gush_02", text: "You've got guts.", seconds: 1.54 },
+    ],
+    "ability_ravage": [
+      { event: "Dota.VO.tidehunter.tide_ability_ravage_01", text: "Ravaged!", seconds: 2.11 },
+      { event: "Dota.VO.tidehunter.tide_ability_ravage_02", text: "You look ravaged.", seconds: 2.76 },
+    ],
+    "kill": [
+      { event: "Dota.VO.tidehunter.tide_kill_01", text: "I hang a coral wreath on your grave.", seconds: 3.94 },
+      { event: "Dota.VO.tidehunter.tide_kill_02", text: "You drown in blood.", seconds: 2.84 },
+      { event: "Dota.VO.tidehunter.tide_kill_03", text: "I pull you to the bottom.", seconds: 3.6 },
+      { event: "Dota.VO.tidehunter.tide_kill_04", text: "Tides take you.", seconds: 2.45 },
+      { event: "Dota.VO.tidehunter.tide_kill_05", text: "Meet the undertow.", seconds: 2.74 },
+    ],
+    "death": [
+      { event: "Dota.VO.tidehunter.tide_death_01", text: "No!", seconds: 1.88 },
+      { event: "Dota.VO.tidehunter.tide_death_02", text: "Tidewracked!", seconds: 2.95 },
+      { event: "Dota.VO.tidehunter.tide_death_03", text: "An anchor around my neck!", seconds: 3.54 },
+      { event: "Dota.VO.tidehunter.tide_death_04", text: "To the bottom I go!", seconds: 2.84 },
+      { event: "Dota.VO.tidehunter.tide_death_05", text: "Let the sharks have my flesh!", seconds: 2.71 },
+    ],
+    "respawn": [
+      { event: "Dota.VO.tidehunter.tide_respawn_01", text: "I rise again from the deeps.", seconds: 3.44 },
+      { event: "Dota.VO.tidehunter.tide_respawn_02", text: "I hunt again.", seconds: 1.62 },
+      { event: "Dota.VO.tidehunter.tide_respawn_03", text: "In with the tide.", seconds: 2.22 },
+      { event: "Dota.VO.tidehunter.tide_respawn_04", text: "My moon comes round again.", seconds: 2.84 },
+      { event: "Dota.VO.tidehunter.tide_respawn_05", text: "The red tide comes.", seconds: 2.79 },
+    ],
+  },
   "tiny": {
     "cast": [
       { event: "Dota.VO.tiny.tiny_cast_01", text: "Hard times coming!", seconds: 2.53 },
@@ -1930,6 +2032,40 @@ export const voices: Readonly<Record<string, Readonly<Record<string, readonly Vo
       { event: "Dota.VO.witchdoctor.wdoc_respawn_03", text: "Just back from my rounds.", seconds: 2.95 },
       { event: "Dota.VO.witchdoctor.wdoc_respawn_04", text: "Those pickled eyeballs really worked.", seconds: 3.13 },
       { event: "Dota.VO.witchdoctor.wdoc_respawn_05", text: "I walk again among the living.", seconds: 3.44 },
+    ],
+  },
+  "zuus": {
+    "cast": [
+      { event: "Dota.VO.zuus.zuus_cast_01", text: "Just you wait!", seconds: 2.48 },
+      { event: "Dota.VO.zuus.zuus_cast_02", text: "Wait for it!", seconds: 1.85 },
+    ],
+    "ability_thunder": [
+      { event: "Dota.VO.zuus.zuus_ability_thunder_01", text: "Thunderous applause!", seconds: 3 },
+      { event: "Dota.VO.zuus.zuus_ability_thunder_02", text: "You can't run from heaven!", seconds: 2.58 },
+      { event: "Dota.VO.zuus.zuus_ability_thunder_03", text: "Ha ha ha ha ha! Not so fast!", seconds: 3.15 },
+      { event: "Dota.VO.zuus.zuus_ability_thunder_04", text: "Retribution!", seconds: 2.09 },
+      { event: "Dota.VO.zuus.zuus_ability_thunder_05", text: "Ah ha ha ha ha ha ha ha ha ha ha!", seconds: 2.55 },
+    ],
+    "kill": [
+      { event: "Dota.VO.zuus.zuus_kill_01", text: "Eh, mortal.", seconds: 2.45 },
+      { event: "Dota.VO.zuus.zuus_kill_02", text: "Yes, I am holier than thou.", seconds: 3.44 },
+      { event: "Dota.VO.zuus.zuus_kill_03", text: "Hate to lord it over you.", seconds: 1.95 },
+      { event: "Dota.VO.zuus.zuus_kill_04", text: "Thunderstruck!", seconds: 1.62 },
+      { event: "Dota.VO.zuus.zuus_kill_05", text: "That's all it takes to kill you?", seconds: 2.37 },
+    ],
+    "death": [
+      { event: "Dota.VO.zuus.zuus_death_01", text: "No!", seconds: 2.37 },
+      { event: "Dota.VO.zuus.zuus_death_02", text: "Blasphemy!", seconds: 1.95 },
+      { event: "Dota.VO.zuus.zuus_death_03", text: "Struck down in my prime!", seconds: 2.97 },
+      { event: "Dota.VO.zuus.zuus_death_04", text: "For this I gave up immortality?", seconds: 3.67 },
+      { event: "Dota.VO.zuus.zuus_death_05", text: "Unthinkable.", seconds: 1.8 },
+    ],
+    "respawn": [
+      { event: "Dota.VO.zuus.zuus_respawn_01", text: "Ha ha ha ha ha! Watch out, mortals, Zeus is back!", seconds: 6.62 },
+      { event: "Dota.VO.zuus.zuus_respawn_02", text: "I had best not make a habit of this.", seconds: 2.84 },
+      { event: "Dota.VO.zuus.zuus_respawn_03", text: "So this is mortality. I really ought to do something about it.", seconds: 4.67 },
+      { event: "Dota.VO.zuus.zuus_respawn_04", text: "A new age dawns: I return!", seconds: 4.82 },
+      { event: "Dota.VO.zuus.zuus_respawn_05", text: "Godzooks. Back for more!", seconds: 3.44 },
     ],
   },
 }

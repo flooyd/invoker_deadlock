@@ -23,8 +23,8 @@ import { add, distance, flat, scale, sub } from '../../../core/math'
 import { findTarget, inRadius } from '../../../core/targeting'
 import { groundAt } from '../../../core/aim'
 import { dotaIcon } from '../../../hud/icons'
-import { unitOf } from '../../../mobs/ai'
-import { handOf } from '../../common'
+
+import { handOf, vitals } from '../../common'
 import { hurt } from '../../spell'
 import type { HeroRuntime, SimpleSpell, SimpleSpellContext } from '../../simple'
 import { iceAmp } from './ice_vortex'
@@ -169,8 +169,9 @@ export const iceBlast: SimpleSpell = {
         hurt(ctx.player, entity, frostPerSecond, 'Frostbite')
       }
       // Low enough: it shatters.
-      const s = unitOf(entity)?.npc.read()
-      if (s && s.health > 0 && s.health < s.maxHealth * shatterBelow) {
+      // Heroes and the game's creeps shatter too, as in Dota.
+      const s = vitals(entity)
+      if (s && s.health > 0 && s.health < s.max * shatterBelow) {
         hurt(ctx.player, entity, s.health + 1, 'Ice Blast shatter')
         play(shatterFx, t.position, { seconds: 2 })
         sound(entity, 'Ability.Kelvin.IceDome.Destroy')
@@ -178,6 +179,16 @@ export const iceBlast: SimpleSpell = {
         b.frost.delete(entity)
       }
     }
+  },
+  // frame stops while he's dead: a tracer left flying and the Frostbite looks would hang till he respawns.
+  died(hero) {
+    const b = blastOf(hero)
+    if (b.tracer) hero.startCooldown('ice_blast', cooldown)
+    b.tracer?.fx.remove()
+    b.tracer = undefined
+    hero.note('ice_blast', undefined)
+    for (const f of b.frost.values()) f.fx.remove()
+    b.frost.clear()
   },
   dispose(hero) {
     const b = blastOf(hero)

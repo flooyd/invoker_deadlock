@@ -8,7 +8,8 @@
 //   - pick a foe: the nearest living enemy hero within `hunt`, else an
 //     enemy mob unit near it (lane creeps, which can't die, are ignored);
 //   - walk: melee heroes close in, ranged ones keep about their range,
-//     strafing; with nobody to fight, back to its spot;
+//     strafing; with nobody to fight, back to its spot (a `route` instead
+//     walks it along a lane and limits whom it fights: bots/match.ts);
 //   - attack: Fire held while the foe is in range (the hero's Dota attack);
 //   - cast: one of its spells every 1.5-2.5 s while the foe is near, each
 //     paced by its own cooldown (even with /cooldowns off), by key
@@ -16,9 +17,10 @@
 //   - aim: ctx.aim traces from its eyes at the foe's chest, so targeted,
 //     ground and skillshot spells all go at the foe.
 //
-// bots/rematch.ts (live rematches of the cinema battles) and bots/enemies.ts
-// (/enemies, /allies) make them. main.ts runs aiHeroesFrame every frame and
-// passes them their hits (aiIncoming, aiOutgoing, aiDamaged).
+// bots/rematch.ts (live rematches of the cinema battles), bots/enemies.ts
+// (/enemies, /allies) and bots/match.ts (/match, the 6v6) make them.
+// main.ts runs aiHeroesFrame every frame and passes them their hits
+// (aiIncoming, aiOutgoing, aiDamaged).
 import { addBot, Buttons, type DamagedEvent, type DamageEvent, log, type Pawn, type Player, trace, type Vector } from 'modlock'
 
 import { type Aim, floorAt } from '../core/aim'
@@ -49,6 +51,18 @@ export interface AiHeroOptions {
   readonly hunt?: number
   /** items are Dota items it carries and uses (items/), by id. */
   readonly items?: readonly string[]
+  /** route walks it along a lane instead of keeping to its spot (bots/match.ts). */
+  readonly route?: Route
+}
+
+/** Route is a lane an AI hero keeps to (bots/match.ts): where it walks, whom it may fight, when it runs home. */
+export interface Route {
+  /** goal is where it walks with no foe: along its lane to the front, or home. */
+  goal(pawn: Pawn, t: number): Vector
+  /** fights reports whether a foe is in its lane's reach. */
+  fights(foe: Target): boolean
+  /** fleeing: hurt and running home; it fights nobody. */
+  fleeing(pawn: Pawn, t: number): boolean
 }
 
 type State = 'joining' | 'alive' | 'dead' | 'out'
@@ -244,7 +258,8 @@ export class AiHero {
   /** foes are who it may fight now. */
   private foes(): readonly Target[] {
     if (this.o.foes) return this.o.foes()
-    return enemiesOf(this.team).filter((f) => f.kind === 'hero' || !/creep/.test(unitOf(f.entity)?.kind.id ?? ''))
+    // Without the game's own troopers and neutrals: spell targets, not the AI's fights.
+    return enemiesOf(this.team, false).filter((f) => f.kind === 'hero' || !/creep/.test(unitOf(f.entity)?.kind.id ?? ''))
   }
 
   private pick(pawn: Pawn): Target | undefined {
@@ -253,6 +268,7 @@ export class AiHero {
     let bestScore = Infinity
     for (const f of this.foes()) {
       if (f.entity === pawn.entity || Math.abs(f.position.z - pawn.position.z) > 600) continue
+      if (this.o.route && !this.o.route.fights(f)) continue
       const d = flatDistance(f.position, pawn.position)
       // Heroes first; mobs only near.
       const score = f.kind === 'hero' ? d : d + 900
@@ -265,9 +281,10 @@ export class AiHero {
 
   private think(pawn: Pawn, ctx: HeroContext, t: number, dt: number): void {
     const kit = this.def.ai
-    if (t >= this.retargetAt || (this.target && !this.foes().some((f) => f.entity === this.target!.entity))) {
+    const fleeing = this.o.route?.fleeing(pawn, t) ?? false
+    if (fleeing || t >= this.retargetAt || (this.target && !this.foes().some((f) => f.entity === this.target!.entity))) {
       this.retargetAt = t + 0.4
-      this.target = this.active ? this.pick(pawn) : undefined
+      this.target = this.active && !fleeing ? this.pick(pawn) : undefined
     }
     const fresh = this.target && this.foes().find((f) => f.entity === this.target!.entity)
     this.target = fresh
@@ -314,7 +331,7 @@ export class AiHero {
         this.instance?.input(ctx, 0n, Buttons.attack)
         this.attacking = false
       }
-      const home = this.spot.position
+      const home = this.o.route?.goal(pawn, t) ?? this.spot.position
       const d = flatDistance(pawn.position, home)
       if (d > 220) {
         const to = sub(home, pawn.position)

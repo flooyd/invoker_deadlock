@@ -1,23 +1,47 @@
 // Helpers the Dota heroes' spells share: picking a unit target under the
 // crosshair, where the caster's hand is, ground points in range.
-import { damage, pawns, type Player, type Vector } from 'modlock'
+import { damage, pawns, readField, type Player, type Vector } from 'modlock'
 
 import { groundAt } from '../core/aim'
 import { add, flat, scale, sub } from '../core/math'
-import { alongRay, findTarget, type Target } from '../core/targeting'
+import { alongRay, enemiesOf, findTarget, type Target } from '../core/targeting'
 import { unitOf } from '../mobs/ai'
 import type { SpellContext } from './spell'
 
 /**
  * pickTarget is the enemy a targeted spell (Frostbite, Dismember) goes to:
- * the one under the crosshair, else the one nearest the aim line within
- * tolerance degrees. Undefined when none is in range.
+ * the one under the crosshair, else the one the aim line passes closest to
+ * within tolerance degrees (or a body's width, close by). Heroes, the mod's
+ * mobs, Roshan, and the game's lane troopers and neutrals all count. Range is
+ * level distance from the caster, with some grace (Dota walks into range; a
+ * shooter can't). Undefined when none is in range.
  */
 export function pickTarget(ctx: SpellContext, range: number, tolerance = 10): Target | undefined {
-  const a = ctx.aim(range + 200)
+  const reach = range * 1.15 + 60
+  const me = ctx.pawn.position
+  const inReach = (t: Target): boolean => Math.hypot(t.position.x - me.x, t.position.y - me.y) <= reach
+  // The crosshair's ray starts at the camera, behind and beside the hero.
+  const a = ctx.aim(reach + 500)
   const hit = a.entity ? findTarget(ctx.team, a.entity) : undefined
-  if (hit && Math.hypot(hit.position.x - ctx.pawn.position.x, hit.position.y - ctx.pawn.position.y) <= range + 60) return hit
-  return alongRay(ctx.team, ctx.pawn.eyePosition, a.dir, range, tolerance)
+  if (hit && inReach(hit)) return hit
+  // The trace stopped on something that isn't a target: a unit's Dota model
+  // (it rides the hidden body), or the floor at its feet. The unit standing there counts.
+  if (a.hit && !hit) {
+    let best: Target | undefined
+    let bestD = 90
+    for (const t of enemiesOf(ctx.team)) {
+      const dz = a.point.z - t.position.z
+      if (dz < -30 || dz > 260 || !inReach(t)) continue
+      const d = Math.hypot(t.position.x - a.point.x, t.position.y - a.point.y)
+      if (d < bestD) {
+        best = t
+        bestD = d
+      }
+    }
+    if (best) return best
+  }
+  const back = Math.hypot(a.origin.x - me.x, a.origin.y - me.y)
+  return alongRay(ctx.team, a.origin, a.dir, reach + back + 100, tolerance, inReach)
 }
 
 /** groundPoint is the floor under the crosshair, pulled in to at most range from the caster. */
@@ -45,7 +69,11 @@ export function vitals(entity: number): { health: number; max: number } | undefi
   const hero = pawns().find(({ pawn }) => pawn.entity === entity)
   if (hero) return { health: hero.pawn.health, max: hero.pawn.maxHealth }
   const s = unitOf(entity)?.npc.read()
-  return s ? { health: s.health, max: s.maxHealth } : undefined
+  if (s) return { health: s.health, max: s.maxHealth }
+  // The game's own troopers and neutrals.
+  const health = readField(entity, 'CBaseEntity', 'm_iHealth', 'int32')
+  const max = readField(entity, 'CBaseEntity', 'm_iMaxHealth', 'int32')
+  return typeof health === 'number' && typeof max === 'number' ? { health, max } : undefined
 }
 
 /** alliedHeroes are the living heroes of team within radius of center (the caster too), with their players, for heals. */

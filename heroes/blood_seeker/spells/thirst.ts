@@ -58,7 +58,7 @@ export const thirst: SimpleSpell = {
     s.next = ctx.now + every
     const me = ctx.pawn.position
     const wounded = enemiesOf(ctx.team).some((t) => {
-      if (t.kind === 'mob' && flatDistance(t.position, me) > mobReach) return false
+      if (t.kind !== 'hero' && flatDistance(t.position, me) > mobReach) return false
       const v = vitals(t.entity)
       return v !== undefined && v.health > 0 && v.health < v.max * threshold
     })

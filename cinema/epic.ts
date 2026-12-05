@@ -16,6 +16,7 @@ import type { Vector } from 'modlock'
 
 import { floorAt } from '../core/aim'
 import { add, flat, forward, scale, sub } from '../core/math'
+import { bodyOf, standSpot } from '../core/nav'
 import { dotaModels, type DotaModelName } from '../core/models.gen'
 import { dotaPuppet } from '../core/puppet'
 import { greetings, voices } from '../core/voice.gen'
@@ -111,7 +112,8 @@ function stand(stage: Stage, n: number, layout: Layout): Map<string, Mark> {
     const k = Number(slot.slice(1)) - 1 - (n - 1) / 2
     const out = layout.apart + Math.abs(k) * layout.wedge
     const spot = add(stage.center, add(scale(right, s * out), scale(fwd, k * layout.spacing)))
-    const at = floorAt(spot, 150, 300) ?? spot
+    // In the open on the deck: not in its railing, not off its side (core/nav.ts).
+    const at = standSpot(floorAt(spot, 150, 300) ?? spot, bodyOf(), { search: 90, level: stage.center.z, tolerance: 80 })
     marks.set(slot, { at, yaw: s < 0 ? stage.yaw - 90 : stage.yaw + 90 })
   }
   return marks

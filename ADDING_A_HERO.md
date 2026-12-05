@@ -181,6 +181,19 @@ The ten data-driven Dota heroes cover most kits:
 | channel, then every copy teleports to one | meepo `poof.ts` | `hero.channel`, `player.teleport`, unit `position` + `npc.move`, damage at both ends |
 | on-hit steal that heals the other copies | meepo `ransack.ts` | `modifyAttack`, a kind's `onHit`, `npc.setHealth` |
 | permanent copies that follow you; Tab swaps into one | meepo `divided_we_stand.ts` | `spawnUnit` of a kind with `followsOwner` and `controllable`, `frame` re-calls after a respawn, `core/control.ts` |
+| a wave along the ground that hits each enemy once | lina `dragon_slave.ts` | self-flying particle (CP1 velocity) + `nearSegment` each tick on the same line |
+| delayed area stun with a warning circle | lina `light_strike_array.ts` | `groundPoint`, `after`, `inRadius`, `stun` |
+| passive stacks from your own spell hits | lina `fiery_soul.ts` | exported `stoke(hero)`, `hero.state`, `setAttackSpeed`, `haste` |
+| beam from the hand to a unit | lina `laguna_blade.ts` | `HandPoints` synced in `frame`, `pickTarget`, delayed `hurt` |
+| chain that leaps to the nearest unstruck enemy | zuus `arc_lightning.ts` | recursive `after` + `inRadius`, particle `follow` CP1 |
+| strike from the sky on a unit or the ground | zuus `lightning_bolt.ts` | `pickTarget`, else the hero nearest a `groundPoint` |
+| leap that shocks the nearest enemy | zuus `heavenly_jump.ts` | `player.move` each tick in an arc, `trace` stops it at walls |
+| global strike on every enemy hero | zuus `thundergods_wrath.ts` | `enemiesOf(team)` filtered to heroes |
+| innate bonus on every spell hit | zuus `static_field.ts` | `zap()` wraps `hurt` with `vitals` before the hit |
+| homing projectile that amps attacks on its target | tidehunter `gush.ts` | `homing`, `addHitFilter` (kind 'attack') |
+| damage block and a dispel after enough damage | tidehunter `kraken_shell.ts` | `addHitFilter` for the mod's hits + `incoming` for the game's, `cleanse` |
+| area that weakens enemies' attacks | tidehunter `anchor_smash.ts` | `addHitFilter` on the attacker, `incoming` |
+| expanding ring that lifts and stuns | tidehunter `ravage.ts` | ticker growing `inRadius`, `lift`, `stun` |
 
 `heroes/common.ts` has `pickTarget` (the enemy under the crosshair or near
 the aim line), `groundPoint` (the floor at the crosshair, clamped to range),

@@ -32,7 +32,7 @@ import { launch } from '../core/projectile'
 import { add, clamp, flat, rotateFlat, scale, sub, yawOf } from '../core/math'
 import { Puppet, type PuppetOptions } from '../core/puppet'
 import { forget, isDisarmed, isStunned, liftHeight, pushVelocity, speedFactor, tauntedBy } from '../core/status'
-import { addTargetSource, enemiesOf, findTarget, type Target } from '../core/targeting'
+import { addOwnedBodies, addTargetSource, enemiesOf, findTarget, type Target } from '../core/targeting'
 
 export type AiMode = 'script' | 'native' | 'hybrid'
 
@@ -139,6 +139,9 @@ addTargetSource(() => {
   }
   return out
 })
+
+// Every body the mod drives, dying ones too: the game-unit lookup must never read them.
+addOwnedBodies(() => units.keys())
 
 export function setAiMode(m: AiMode): void {
   mode = m
@@ -292,7 +295,7 @@ function pickTarget(u: Unit): Target | undefined {
     targetOf.set(u.npc.entity, taunter.entity)
     return taunter
   }
-  const enemies = enemiesOf(u.team).filter((t) => t.entity !== u.npc.entity)
+  const enemies = enemiesOf(u.team, false).filter((t) => t.entity !== u.npc.entity)
   // Lane creeps fight the other side's units first, heroes only when none are near.
   const pool = u.kind.fightsUnits && enemies.some((t) => t.kind === 'mob' && near(u, t, u.kind.aggro)) ? enemies.filter((t) => t.kind === 'mob') : enemies
   let best: Target | undefined
@@ -339,6 +342,7 @@ function hit(u: Unit, target: Target): void {
       const len = Math.hypot(to.x, to.y, to.z) || 1
       launch({
         team: u.team,
+        units: false,
         from,
         dir: scale(to, 1 / len),
         speed: k.projectile.speed,

@@ -53,7 +53,8 @@ export const flamingLasso: SimpleSpell = {
     addTicker((t) => {
       const u = findTarget(team, target.entity)
       const me = player.pawn()
-      if (!u || !me || t >= until) {
+      // Batrider's death breaks the lasso, as in Dota.
+      if (!u || !me || me.health <= 0 || t >= until) {
         shown.remove()
         quiet()
         if (u) sound(u.entity, SOUND.end)

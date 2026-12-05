@@ -34,8 +34,8 @@ export const waningRift: SimpleSpell = {
     for (const t of inRadius(ctx.team, to, radius)) {
       hurt(ctx.player, t.entity, damage, 'Waning Rift')
       silence(t.entity, silenceSeconds)
-      // Mobs don't cast: the rift dazes them a moment instead.
-      if (t.kind === 'mob') slow(t.entity, silenceSeconds, 0.5)
+      // Creeps don't cast: the rift dazes them a moment instead.
+      if (t.kind !== 'hero') slow(t.entity, silenceSeconds, 0.5)
     }
     return true
   },

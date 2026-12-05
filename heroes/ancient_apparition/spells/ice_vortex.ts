@@ -87,6 +87,14 @@ export const iceVortex: SimpleSpell = {
       }
     }
   },
+  // frame stops while he's dead: end the vortices rather than leave them humming, doing nothing.
+  died(hero) {
+    for (const v of vorticesOf(hero)) {
+      v.fx.remove()
+      v.quiet()
+    }
+    vorticesOf(hero).length = 0
+  },
   dispose(hero) {
     for (const v of vorticesOf(hero)) {
       v.fx.remove()

@@ -35,7 +35,7 @@ export const frostbite: SimpleSpell = {
     const shell = play(encased, target.position, { parent: target.entity })
     const quiet = loopSound(target.entity, dotaSound('hero_Crystal.frostbite', 'Kelvin.IceDome.Cast'))
     root(target.entity, seconds)
-    if (target.kind === 'mob') disarm(target.entity, seconds)
+    if (target.kind !== 'hero') disarm(target.entity, seconds)
     const { player, team } = ctx
     let left = seconds
     let next = 0

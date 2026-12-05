@@ -7,8 +7,11 @@
 // Earth Spirit has a script written by hand (`scripts`); any other hero gets
 // one built from its catalogue sequences (core/models.gen.ts: spawn, casts,
 // attacks) and its voice lines (core/voice.gen.ts: spawn, ability, kill).
+import type { Vector } from 'modlock'
+
 import { floorAt } from '../core/aim'
 import { add, forward, scale } from '../core/math'
+import { bodyOf, standSpot } from '../core/nav'
 import { dotaModels, type DotaModelName } from '../core/models.gen'
 import { dotaPuppet } from '../core/puppet'
 import { greetings, type VoiceLine, voices } from '../core/voice.gen'
@@ -116,6 +119,9 @@ export const faceHeights: Readonly<Record<string, number>> = {
   chaos_knight: 96,
   chen: 90,
   meepo: 52,
+  lina: 62,
+  zuus: 66,
+  tidehunter: 80,
 }
 
 /** scripts are showcases written by hand, by hero id. */
@@ -162,6 +168,23 @@ function generic(id: string, model: DotaModelName): Moment[] {
 }
 
 /**
+ * showcaseSpot is where the hero stands for its showcase: where the player
+ * stood if there is room for its body there and every shot's eye sees its
+ * face, else the nearest spot (within 320, on about the same floor) that
+ * is. A big hero beside a wall stood half in it, and the camera's circle
+ * round it went behind buildings (2026-12-04).
+ */
+function showcaseSpot(stage: Stage, member: CastMember, beats: readonly Beat[]): Vector {
+  const want = floorAt(stage.center, 64, 400) ?? stage.center
+  const cast = new Map([[member.id, member]])
+  const views = (feet: Vector) => {
+    const scene: Scene = { stage, marks: new Map<string, Mark>([[member.id, { at: feet, yaw: stage.yaw }]]), cast }
+    return beats.map((b) => b.shot(scene, 0).eye)
+  }
+  return standSpot(want, bodyOf(member.height), { search: 320, level: want.z, tolerance: 90, views, face: member.height })
+}
+
+/**
  * showcaseClip is the clip for hero, filmed where the player stands: stage
  * gives the spot (the floor under the player) and the way they face.
  */
@@ -191,8 +214,9 @@ export function showcaseClip(hero: ShowcaseHero): Clip {
       throw new Error('a showcase is filmed where the player stands')
     },
     here: true,
+    becomes: hero.id,
     cast: [member],
-    marks: (stage: Stage) => new Map<string, Mark>([[hero.id, { at: floorAt(stage.center, 64, 400) ?? stage.center, yaw: stage.yaw }]]),
+    marks: (stage: Stage) => new Map<string, Mark>([[hero.id, { at: showcaseSpot(stage, member, beats), yaw: stage.yaw }]]),
     beats,
     ends: true,
     preroll: { move: { seconds: 0, path: 'cut' }, hold: 0 },

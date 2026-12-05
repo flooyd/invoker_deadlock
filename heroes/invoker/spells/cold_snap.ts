@@ -12,7 +12,7 @@ import type { Vector } from 'modlock'
 import { play } from '../../../core/dotafx'
 import { fx, sized, sound } from '../../../core/effects'
 import { stun } from '../../../core/status'
-import { alongRay, findTarget } from '../../../core/targeting'
+import { pickTarget } from '../../common'
 import { hurt } from '../../spell'
 import type { InvokerSpell } from '../context'
 import { DOTA, FX, SOUND } from '../fx'
@@ -41,10 +41,8 @@ export const coldSnap: InvokerSpell = {
   animSeconds: 0.6,
   color: '#7fd8ff',
   cast(ctx) {
-    // The crosshair's own trace first, then a forgiving 7-degree cone.
-    const a = ctx.aim(range)
-    const target =
-      findTarget(ctx.team, a.entity) ?? alongRay(ctx.team, a.origin, a.dir, range, 7)
+    // The crosshair's own trace first, then a forgiving 7-degree cone (heroes/common.ts).
+    const target = pickTarget(ctx, range, 7)
     if (!target) return 'No enemy under the crosshair'
     const now = ctx.now
     const old = ctx.state.coldSnapped.get(target.entity)

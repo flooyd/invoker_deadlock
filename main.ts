@@ -88,6 +88,7 @@ import { buy, forgetItemEffects, forgetItems, ItemBar, itemButtons, itemCost, it
 import { aiDamaged, aiHeroesFrame, aiHeroes, aiIncoming, aiOutgoing, forgetAiHeroes } from './bots/hero'
 import { addSquad, clearSquad, forgetSquads, squadHeroes, squadReport } from './bots/enemies'
 import { type Film, forgetRematch, rematchFrame, rematchHeroes, rematchReport, rematchToughness, startRematch, stopRematch } from './bots/rematch'
+import { forgetMatch, matchFrame, matchKill, matchReport, matchTest, startMatch, stopMatch } from './bots/match'
 
 const playerTeam = 2
 
@@ -153,11 +154,14 @@ onStart((args) => {
   }
   // modlock dev --no-game -- survey: log the floors around mid (cinema/stage.ts).
   if (args.includes('survey')) after(3, () => surveyStage())
-  if (args.includes('cinematest')) after(3, () => (args.includes('photo') ? photoTest() : cinemaTest()))
+  // cinematest photo / roshan / epic: only the group photo, the Roshan clip, or the two epic battles (then Roshan).
+  if (args.includes('cinematest')) after(3, () => (args.includes('photo') ? photoTest() : cinemaTest(args.includes('roshan') ? 'roshan' : args.includes('epic') ? 'epic' : undefined)))
   // modlock dev --no-game -- rematchtest: a live 2v2 rematch of AI heroes; logs each one every 4 s.
   if (args.includes('rematchtest')) after(3, () => rematchTest(args.includes('roshan')))
   // modlock dev --no-game -- enemiestest: a stand-in player bot, two AI allies and two AI enemies; logs them every 5 s.
   if (args.includes('enemiestest')) after(3, () => enemiesTest())
+  // modlock dev --no-game -- matchtest [west|mid|east]: a stand-in bot and /match; the bot limit, each hero every 10 s.
+  if (args.includes('matchtest')) after(3, () => matchTest(defaultHero.baseHero, args.filter((a) => ['west', 'mid', 'east'].includes(a))))
   // modlock dev --no-game -- itemstest: a bot uses every Dota item at a brute.
   if (args.includes('itemstest')) after(3, () => itemsTest(after, now))
   // modlock dev --no-game -- creepstest: a bot joins (creeps wait for a living player); report the creeps fighting.
@@ -193,6 +197,7 @@ onWorld((map) => {
   forgetRoshan()
   forgetAiHeroes()
   forgetSquads()
+  forgetMatch()
   forgetRematch()
   forgetItemEffects()
   forgetStandees()
@@ -428,6 +433,7 @@ onFrame((frame) => {
   roshanFrame(t)
   aiHeroesFrame(t, step)
   rematchFrame(t)
+  matchFrame(t)
   if (selfTest) selfTestFrame(t)
   setPlayedHeroes([...seats.values()].map((s) => s.def.id).concat(rematchHeroes(), squadHeroes()))
   for (const { player, pawn } of pawns()) {
@@ -545,6 +551,7 @@ onDamaged((hit) => {
 })
 
 onKill((kill) => {
+  matchKill(kill)
   const unit = unitOf(kill.victim)
   noteDeath(kill.victim)
   // An AI hero down: the player who did it counts the kill.
@@ -584,7 +591,7 @@ command('help', (player) => {
   reply(player, def === defaultHero
     ? '/combos  /invoker refresh|give EEE|cast EEE|gun|orb|orbs [q|w|e|orbit|attach|off]'
     : `/${def.id} refresh|cast <1-5>|attack`)
-  reply(player, `/hero <id> (${heroes.map((h) => h.id).join(', ')})  /cinema [hero|epic h1 h2 h3 h4|10|roshan|photo|off]  /photo  /creeps on|off  /roshan [here|off]  /buy <item>  /sell <item>  /items  /rematch [join|off]  /enemies [n|heroes|off]  /allies [n|heroes|off]  /bots [off]  /tab  /dmg [reset]  /cooldowns on|off  /cam <back> <up>|center|narrow|reset|off  /mobs N  /spawn trooper|neutral|gangster|brute`)
+  reply(player, `/hero <id> (${heroes.map((h) => h.id).join(', ')})  /cinema [hero|epic h1 h2 h3 h4|10|roshan|photo|off]  /photo  /creeps on|off  /roshan [here|off]  /buy <item>  /sell <item>  /items  /rematch [join|off]  /match [west|mid|east|status|off]  /enemies [n|heroes|off]  /allies [n|heroes|off]  /bots [off]  /tab  /dmg [reset]  /cooldowns on|off  /cam <back> <up>|center|narrow|reset|off  /mobs N  /spawn trooper|neutral|gangster|brute`)
   reply(player, '/iscale 0.4  /iyaw 0  /anim <sequence>  /freelook  /look off|on|face|state|parent  /ai hybrid|script|native  /addspawn  /spawns [clear]  /where  /npcs reset  /voicetest (aim at an NPC)   R near a standing hero: talk, hold R: play it')
 })
 
@@ -856,10 +863,20 @@ command('bots', (player, args) => {
   if (args.trim() === 'off') {
     const n = clearSquad()
     const r = stopRematch('/bots off')
-    reply(player, `${n} AI heroes sent away${r ? ', rematch over' : ''}`)
+    const m = stopMatch()
+    reply(player, `${n} AI heroes sent away${r ? ', rematch over' : ''}${m ? ', match over' : ''}`)
     return
   }
-  reply(player, `${squadReport()} Rematch: ${rematchReport()}`)
+  reply(player, `${squadReport()} Rematch: ${rematchReport()} Match: ${matchReport()}`)
+})
+
+// /match [west|mid|east] [heroes...]: a 6v6 on the three lanes, you and five
+// AI allies against six (bots/match.ts). status: the score; off: end it.
+command('match', (player, args) => {
+  const words = args.trim().toLowerCase().split(/\s+/).filter((w) => w !== '')
+  if (words[0] === 'off' || words[0] === 'stop') reply(player, stopMatch() ? 'Match over' : 'No match')
+  else if (words[0] === 'status') reply(player, matchReport())
+  else reply(player, startMatch(player, words, seatOf(player)?.def.id))
 })
 
 function squadCommand(player: Player, side: 'enemies' | 'allies', args: string): void {
@@ -952,10 +969,16 @@ function epicHeroes(words: readonly string[], count = 4, without: readonly strin
  * bot with a 1 s preroll, then /cinema off, logging each beat: a check that
  * the timeline runs with no game open (nothing is drawn).
  */
-function cinemaTest(): void {
+function cinemaTest(only?: 'roshan' | 'epic'): void {
   const bot = addBot({ name: 'CinemaBot', team: playerTeam, hero: defaultHero.baseHero })
   log('[cinematest] bot', bot ? `slot ${bot.slot}` : 'refused')
   if (!bot) return
+  if (only) {
+    const hooks: Hooks = { begin: (p) => (removeStandees(true), p.freeze(true)), end: (p) => (p.freeze(false), removeStandees(false)) }
+    cinemaTestOnly = only
+    after(8, () => (only === 'roshan' ? roshanTest(bot, hooks) : epicTest(bot, hooks)))
+    return
+  }
   const length = clips[0].beats.reduce((n, b) => n + (Number.isFinite(b.hold) ? b.move.seconds + b.hold : b.move.seconds + 4), 0)
   after(8, () => {
     log('[cinematest] start, clip about', Math.round(length), 's')
@@ -1053,6 +1076,9 @@ function epicTest(bot: Player, hooks: Hooks, count: 4 | 10 = 4): void {
   })
 }
 
+/** cinemaTestOnly: cinematest roshan|epic plays just those films and skips the rehearsal. */
+let cinemaTestOnly: 'roshan' | 'epic' | undefined
+
 /** roshanTest plays /cinema roshan on the bot (it must end by itself), then rehearses every hero's moves. */
 function roshanTest(bot: Player, hooks: Hooks): void {
   const t0 = now()
@@ -1062,6 +1088,10 @@ function roshanTest(bot: Player, hooks: Hooks): void {
     cinemaFrame(bot, t)
     if (filming(bot)) return true
     log('[cinematest] roshan ended by itself after', (t - t0).toFixed(1), 's')
+    if (cinemaTestOnly) {
+      log('[cinematest] all done')
+      return false
+    }
     const pawn = bot.pawn()
     const at = pawn ? { x: pawn.position.x - 2000, y: pawn.position.y, z: pawn.position.z } : { x: -2200, y: -1500, z: 376 }
     after(1, () => rehearse(at, 90, (id) => catalogueName(heroById(id)?.look?.model), () => log('[cinematest] all done')))

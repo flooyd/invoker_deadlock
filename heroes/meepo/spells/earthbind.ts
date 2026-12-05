@@ -2,7 +2,7 @@
 // within 220 of where it lands is rooted for 2 s. His clones throw their own
 // at enemies near them (divided_we_stand.ts calls throwNet).
 //
-// Dota's top level: 1200 range, 220 radius, 2 s root, 857 projectile speed,
+// Dota's top level: 1200 range, 220 radius, 2 s root, 1200 projectile speed,
 // 10 s cooldown, no damage. The look is Dota's meepo_earthbind_projectile_fx
 // flying to the spot (a self-steering projectile: CP1/CP4 a marker on the
 // spot, CP2.x the speed) and meepo_earthbind, the net, on each one caught,
@@ -23,7 +23,7 @@ import type { SimpleSpell } from '../../simple'
 const range = 1200
 const radius = 220
 const seconds = 2
-const speed = 857
+const speed = 1200
 const flying = dotaFx('particles/units/heroes/hero_meepo/meepo_earthbind_projectile_fx.vpcf', 'particles/abilities/unicorn/unicorn_ball_projectile.vpcf')
 const bound = new Marks(dotaOnly('particles/units/heroes/hero_meepo/meepo_earthbind.vpcf'), 0)
 const SOUND = {

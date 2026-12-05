@@ -101,6 +101,13 @@ export interface Clip {
   readonly stage: () => Stage
   /** here films it where the player stands, always (a hero showcase). */
   readonly here?: boolean
+  /**
+   * becomes names the cast member the player turns into (a showcase): if its
+   * mark isn't where the player stood (moved into the open), the player's
+   * hidden hero and the way home move there, so the camera flies back into
+   * the hero it showed.
+   */
+  readonly becomes?: string
   /** ends flies back to the player by itself once the last beat's hold is over. */
   readonly ends?: boolean
   readonly cast: readonly CastMember[]

@@ -208,7 +208,7 @@ function clearDropped(): void {
 
 /** victims are his enemies within r of a point. */
 function near(u: Unit, at: Vector, r: number): Target[] {
-  return enemiesOf(u.team).filter((t) => t.entity !== u.npc.entity && flatDistance(t.position, at) <= r && Math.abs(t.position.z - at.z) < 300)
+  return enemiesOf(u.team, false).filter((t) => t.entity !== u.npc.entity && flatDistance(t.position, at) <= r && Math.abs(t.position.z - at.z) < 300)
 }
 
 function slam(u: Unit, t: number): void {
