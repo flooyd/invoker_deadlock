@@ -32,11 +32,11 @@ const height = 376
  */
 const ours = [
   'juggernaut', 'legion_commander', 'crystal_maiden', 'earth_spirit', 'brewmaster', 'lion', 'furion', 'marci', 'arc_warden',
-  'invoker', 'antimage', 'alchemist', 'beastmaster', 'bounty_hunter', 'centaur', 'chen', 'lina', 'zuus',
+  'invoker', 'antimage', 'alchemist', 'beastmaster', 'bounty_hunter', 'centaur', 'chen', 'lina', 'zuus', 'rattletrap', 'dark_willow',
 ]
 const theirs = [
   'pudge', 'bristleback', 'ancient_apparition', 'puck', 'tiny', 'necrolyte', 'sniper', 'axe', 'witchdoctor',
-  'abaddon', 'bane', 'batrider', 'blood_seeker', 'broodmother', 'chaos_knight', 'meepo', 'tidehunter',
+  'abaddon', 'bane', 'batrider', 'blood_seeker', 'broodmother', 'chaos_knight', 'meepo', 'tidehunter', 'dark_seer', 'clinkz',
 ]
 /** perRow is how many heroes stand in one row; rowGap the distance between rows. */
 const perRow = 9

@@ -67,6 +67,8 @@ const renamed: Readonly<Record<string, string>> = {
   'chaos_knight/reality_rift': 'ability_realrift',
   'chen/divine_favor': 'ability_test',
   'chen/hand_of_god': 'ability_handgod',
+  'dark_seer/wall_of_replica': 'ability_wallr',
+  'clinkz/skeleton_walk': 'ability_wind',
 }
 
 /** others are the groups that are not about an ability. */

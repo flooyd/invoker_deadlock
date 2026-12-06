@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 
 const all = process.argv.includes('--all')
-const limitSeconds = 420
+const limitSeconds = 540
 const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
 const project = join(import.meta.dirname, '..')
 const interesting = /\[(selftest|spawner|look|orbs|tornado|chaos meteor|invoker|npcs|ai)]|ticker failed|error|refused|panic/i

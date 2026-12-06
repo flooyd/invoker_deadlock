@@ -258,8 +258,10 @@ export class AiHero {
   /** foes are who it may fight now. */
   private foes(): readonly Target[] {
     if (this.o.foes) return this.o.foes()
-    // Without the game's own troopers and neutrals: spell targets, not the AI's fights.
-    return enemiesOf(this.team, false).filter((f) => f.kind === 'hero' || !/creep/.test(unitOf(f.entity)?.kind.id ?? ''))
+    // Without the game's own troopers and neutrals (spell targets, not the AI's fights), and
+    // without units that can't die (the mid lane creeps: their kinds are dire_melee etc.,
+    // which the old /creep/ test missed, so /match's mid bots fought them forever).
+    return enemiesOf(this.team, false).filter((f) => f.kind === 'hero' || !unitOf(f.entity)?.kind.immortal)
   }
 
   private pick(pawn: Pawn): Target | undefined {

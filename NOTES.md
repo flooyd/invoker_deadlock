@@ -1755,6 +1755,143 @@ face height (Lina 62, Zeus 66, Tidehunter 80: not yet seen).
   when Batrider dies; Ice Blast shatters heroes and creeps (via `vitals`).
 - Not verified in game (the user was playing: no self-test ran).
 
+## Dark Seer (2026-12-05)
+
+Built with `assets/build.ps1 dark_seer`; Dire (`theirs`). Dota's top-level
+numbers, Dota particles and sounds on every spell, his punch attack
+(`attack_anim`, `attack_alt1_anim`) with Hero_DarkSeer.PreAttack/.Attack.
+
+- **Vacuum**: point, 600 range, 550 radius, 0.4 s cast point. Enemies are
+  stunned and pulled to its center over 0.6 s (mobs and heroes moved by
+  `placeAt` each frame, kept on the floor, each stopping 60 short of the
+  center), then take 250. The game's troopers and neutrals can't be moved,
+  so they are only stunned. 20 s cooldown (Dota 26). dark_seer_vacuum
+  (CP1.x the radius).
+- **Ion Shell**: on the allied hero under the crosshair, else an allied mod
+  unit there (his replicas, summons), else himself (heroes/dark_seer/bodies.ts
+  `friendUnderAim`). 90 a second (0.5 s ticks) to enemies within 275 for
+  26 s, 9 s cooldown. Shells on different units stack, and they outlive his
+  death. Friends only (Dota also allows enemies). dark_seer_ion_shell (CP1
+  50) and _damage (CP1 the victim). The _lp loop is repeated every 5.3 s.
+- **Surge**: `haste` refreshed every 0.5 s for 6 s on an ally hero or
+  himself. A fixed boost, not Dota's 550. "Can't be slowed" isn't ported:
+  the slows on heroes are game modifiers the mod can't remove. On himself
+  his run becomes Dota's surge_run_anim. The Look reads `options.run` every
+  frame, so swapping the options object is enough, with no reattach.
+- **Wall of Replica**: a 1300 wall at the crosshair across the aim, 30 s,
+  60 s cooldown (Dota 80). An enemy hero touching it (a sign change across
+  the line, or within 48 of it; once a second) is slowed 40% for 1 s and
+  takes 55. The first touch makes a replica: heroes/dark_seer/replica.ts
+  builds a UnitKind at runtime from `lookOnPawn(e).options` (model, idle,
+  run, purple tint) and `dotaAttacks` (melee or its projectile, 90% damage,
+  half the hero's health for Dota's 200% damage taken), plus the
+  normal_punch_replica_bodyfx shimmer. Replicas follow him and fall with
+  the wall. They are not `controllable`: Tab swaps places with a copy, which
+  only reads as control when the copy looks like the hero.
+  dark_seer_wall_of_replica (CP0 and CP1 the ends), with _replicate on the
+  copied hero. The _lp loop is repeated every 6.2 s.
+- **Voice**: `renamed` 'dark_seer/wall_of_replica' -> 'ability_wallr'. Ion
+  Shell has no Dota line group, so it uses his generic cast lines.
+- **Gaps**: replicas have no attack sounds (`attackSounds` in core/attack.ts
+  isn't exported). Not self-tested (the dev server was up when he was
+  built). Unverified in game: every particle's size and look (the vacuum
+  radius, the shell at CP1 50, the wall upright with CP2 unset), how a hero
+  pulled by Vacuum feels, the surge run, the replicas' tint and projectiles.
+
+## Clockwerk, Clinkz and Dark Willow (2026-12-05)
+
+The next heroes alphabetically after Chen, with Dark Seer above. Built with
+`assets/build.ps1 <hero>`. Clockwerk (`rattletrap`, on hero_atlas) and Dark
+Willow (on hero_gigawatt) join `ours`, Clinkz (on hero_gigawatt) `theirs`.
+Dota's top-level numbers, Dota particles and sounds on every spell (each
+file's header has the details), attack sounds in `attackSounds`
+(core/attack.ts), cinema kits in cinema/moves.ts, face heights in
+showcase.ts (rattletrap 62, clinkz 58, dark_willow 56: estimates).
+
+- **Clockwerk**: Battery Assault (a pulse every 0.7 s on a random enemy in
+  275, 95 and a mini-stun, 10.5 s), Power Cogs (a ring of 8 cog models for
+  8 s, held in code: units inside are put back at the edge each frame, one
+  outside touching a charged cog takes 292 and is flung 300; nothing can
+  attack the cogs), Rocket Flare (to the crosshair, 8000 reach, 600 radius,
+  200 and a 0.4 s root for Dota's 100% slow), Hookshot (3000, latches onto
+  enemies or allied heroes, reels him in as a channel, 275 and a 1.6 s stun
+  where he lands and to those he bowls through). His attack uses his own
+  attack_anim/attack_alt_anim (the catalogue listed the Paraflare set's).
+- **Clinkz**: Strafe (+240 attack speed for 3.5 s, archers within 1200 get
+  40%), Searing Arrows (the key toggles Dota's autocast, on by default; +65
+  with its own projectile; left out of the AI's spells, which would turn it
+  off), Death Pact (a creep or one of his archers within 700, 2 charges: a
+  400 pool that takes hits before his health for 45 s, since max health
+  can't be raised), Skeleton Walk (invisible and hasted up to 45 s; his first
+  attack or a spell other than Strafe and Death Pact ends it, and 4 immobile
+  Skeleton Archers (clinkz_archer, heroes/clinkz/archers.ts) rise for 30 s).
+- **Dark Willow**: Bramble Maze (8 brambles in a 500 ring at the crosshair
+  for 12 s; the first enemy within 90 of one is rooted 2.5 s and burned 65 a
+  second. The middle is hollow, as in Dota: a unit standing at the centre
+  isn't caught, so the self-test's brute takes no damage from it), Shadow
+  Realm (5 s untargetable: invisible to enemies, the mod's attacks and the
+  game's hits on her zeroed; her next attack adds up to 360, full at 3 s),
+  Cursed Crown (target within 700, a 4 s fuse, then a 2.4 s stun in 360; no
+  damage, as in Dota), Bedlam (Jex orbits her for 5.5 s, hitting the nearest
+  enemy within 300 for 150 every 0.25 s). Terrorize (her ult swap) isn't
+  ported.
+- **Tests**: self-test (39 heroes, the limit raised to 540 s): every spell
+  that deals damage did, Power Cogs aside (the brute never touched a cog
+  from outside). `cinematest`: all 39 kits `errors 0 finisher felled the
+  foe`, the showcase, epic 4, epic 10 and roshan ended by themselves.
+- **Unverified in game**: particle sizes, the cogs' knockback, Hookshot's
+  reel past walls, Shadow Realm's feel, the archers' aim, the face heights.
+
+## /cinema roshan fixed: Invoker in a wall, the Aegis walk (2026-12-05)
+
+The first room/sight round (core/nav.ts) made the Roshan clip worse: Invoker
+stood in a corner off camera the whole fight and his Aegis walk wasn't seen.
+
+- **Cause** (headless `[cinema] frame` logs): his mark was *under the pit's
+  south wall* (floor found below the wall, z -896 where the pit is -832),
+  so every walk he tried was blocked at length 0; a3, Roshan and a Dire
+  hero were sunk into the dais the same way. The pit's floor is an octagon
+  about 1300 across at z -832, its mouth x -320..440 at y -480, low
+  128-high blocks at x ±100, y ±360..400.
+- **Placement**: `standSpot(..., { within })` (core/nav.ts) only takes a
+  spot from which `within` (the pit's middle, or Roshan) is in sight at head
+  height, so no mark lands in a nook behind a wall; tolerance 40 keeps it on
+  the pit's own floor. The charge and the Aegis use it too.
+- **Walking**: `reach` casts its knee/chest rays level over the higher of
+  two floor samples, so a stair or ramp (a climb of up to 40) is no wall.
+- **Camera** (cinema-camera): the fight beats share one live `battleShot`
+  built with `fit()` (cinema/shots.ts), a still camera that reframes to keep
+  every fighter in frame; the ambush, immortality (Invoker's live chest and
+  the Aegis) and victory shots are `fit(...)` too. The director logs
+  `[cinema] frame <beat>` with each fighter's visibility.
+- Headless (`cinematest roshan`): Invoker fights at (-432, -65), in view in
+  every fight beat; his Aegis walk takes 2.0 s and the immortality shot has
+  him in frame 24 of 28 checks; the clip ends by itself (99.7 s). Epic 4 and
+  epic 10 end by themselves. How it looks still needs the user's eyes.
+
+## /match: a 6v6 on the three lanes (2026-12-05)
+
+`/match [west|mid|east] [heroes...]`, `/match status`, `/match off`
+(bots/match.ts): you and five AI allies (team 2, Amber, south) against six
+(team 3, Sapphire, north), two per lane per side.
+
+- **Lanes** are the map's own trooper paths: `scripts/lanes.mjs` reads
+  dl_midtown's `lane_marker_path` entities (lanes 1, 4, 6 = west, mid, east,
+  four parallel slots each) into `world/lanes.gen.ts`; `world/lanes.ts`
+  walks them. AI heroes walk their lane to a front at 47% of its length
+  (60% once both lane enemies are dead), fight near the lane, go home under
+  30% and come back after dying. Match heroes take half of each hit.
+- **Bot limit**: the game took 12 in the headless test (a stand-in for the
+  player + 11): 11 of 11 joined. Bots join in rounds so a refusal leaves
+  the lanes even.
+- **AI heroes ignored nothing in mid**: `bots/hero.ts` foes skipped kinds
+  matching /creep/, but the mid creeps' kinds are `dire_melee` etc., so
+  /match's mid bots fought the immortal creeps forever (no mid kills after
+  40 s). Now it skips `kind.immortal` units; mid fights resume (`matchtest`).
+- Headless check: `modlock dev --no-game -- matchtest [west|mid|east]`.
+  Random hero picks don't follow Dota sides. Unverified in game: how the
+  lane walks look, and whether the player's own lane partner helps them.
+
 ## Breakages
 
 What a Deadlock or Modlock update broke, and the fix. Keep this section last.

@@ -194,6 +194,21 @@ The ten data-driven Dota heroes cover most kits:
 | damage block and a dispel after enough damage | tidehunter `kraken_shell.ts` | `addHitFilter` for the mod's hits + `incoming` for the game's, `cleanse` |
 | area that weakens enemies' attacks | tidehunter `anchor_smash.ts` | `addHitFilter` on the attacker, `incoming` |
 | expanding ring that lifts and stuns | tidehunter `ravage.ts` | ticker growing `inRadius`, `lift`, `stun` |
+| pull enemies to a point over time | dark_seer `vacuum.ts` | ticker with `placeAt` each frame (mobs and heroes, `floorAt`), `stun`; game units only stunned |
+| damaging aura on an ally, a unit or self | dark_seer `ion_shell.ts` | `friendUnderAim`/`bodyAt` (dark_seer/bodies.ts), a ticker on the bearer, `repeatSound` |
+| haste an ally or self, with its own run | dark_seer `surge.ts` | `haste` refreshed by a ticker; `look.options = { ...own, run: 'surge_run_anim' }`, then restore |
+| wall that copies enemy heroes crossing it | dark_seer `wall_of_replica.ts` + `replica.ts` | crossing test on `pawns()`, `lookOnPawn(e).options` + `dotaAttacks` make a UnitKind at runtime, `spawnUnit` |
+| pulses that hit a random enemy near you | rattletrap `battery_assault.ts` | ticker every 0.7 s, `inRadius`, random pick, mini-`stun` |
+| ring that keeps enemies in and shoves those outside | rattletrap `power_cogs.ts` | cog models, `placeAt` back to the ring's edge each frame, a push on touch |
+| global rocket to the crosshair | rattletrap `rocket_flare.ts` | tracking particle (CP2.x speed), `later` burst, `inRadius`, `root` |
+| hook that reels you to what it catches | rattletrap `hookshot.ts` | channel moving the player each frame, latch test along the line, `stun` on arrival |
+| autocast attack modifier toggled by its key | clinkz `searing_arrows.ts` | toggle + `modifyAttack` with its own projectile; filtered out of the AI's spells (clinkz/index.ts) |
+| consume a creep or a summon for a health pool | clinkz `death_pact.ts` | charges, a shield pool from `incoming` + `addHitFilter` |
+| invisibility that ends in summons | clinkz `skeleton_walk.ts` + `archers.ts` | MODIFIER_STATE_INVISIBLE_TO_ENEMY, `haste`, immobile `spawnUnit` archers |
+| field of brambles that root on touch | dark_willow `bramble_maze.ts` | bramble markers, ticker latch test, `root` + damage over time |
+| untargetable that charges a bigger hit | dark_willow `shadow_realm.ts` | invisible state, hit filter zeroing attacks, `modifyAttack` bonus by time hidden |
+| delayed stun on a target | dark_willow `cursed_crown.ts` | `pickTarget`, `later` 4 s, `inRadius` + `stun` |
+| orbiting companion that zaps the nearest enemy | dark_willow `bedlam.ts` | marker moved by a ticker around the hero, nearest enemy every 0.25 s |
 
 `heroes/common.ts` has `pickTarget` (the enemy under the crosshair or near
 the aim line), `groundPoint` (the floor at the crosshair, clamped to range),

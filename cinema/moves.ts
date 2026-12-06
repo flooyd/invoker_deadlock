@@ -2782,6 +2782,342 @@ const tidehunter: Kit = {
   },
 }
 
+// ---------------------------------------------------------------- Dark Seer
+const dsFx = {
+  vacuum: dotaFx('particles/units/heroes/hero_dark_seer/dark_seer_vacuum.vpcf', 'particles/abilities/inferno/inferno_afterburn_explode.vpcf'),
+  vacuumSound: dotaSound('Hero_Dark_Seer.Vacuum', 'Damage.Send.Crit'),
+  shell: dotaFx('particles/units/heroes/hero_dark_seer/dark_seer_ion_shell.vpcf', 'particles/abilities/inferno/inferno_napalm_debuff.vpcf'),
+  zap: dotaOnly('particles/units/heroes/hero_dark_seer/dark_seer_ion_shell_damage.vpcf'),
+  shellSound: dotaSound('Hero_Dark_Seer.Ion_Shield_Start', 'Abrams.Melee.Swing'),
+  wall: dotaFx('particles/units/heroes/hero_dark_seer/dark_seer_wall_of_replica.vpcf', 'particles/abilities/inferno/inferno_napalm_debuff.vpcf'),
+  replicate: dotaOnly('particles/units/heroes/hero_dark_seer/dark_seer_wall_of_replica_replicate.vpcf'),
+  wallSound: dotaSound('Hero_Dark_Seer.Wall_of_Replica_Start', 'Damage.Send.Crit', 'ult'),
+}
+
+const darkSeer: Kit = {
+  spells: [
+    {
+      spell: 'vacuum',
+      anim: 'vacuum_anim',
+      lands: 1.0,
+      run(a) {
+        // A vacuum opens just past his foe and sucks it in.
+        a.later(0.4, () => {
+          const center = add(a.foe.pos, scale(toward(a.me, a.foe), 160))
+          a.fx(dsFx.vacuum, center, { points: { 1: radius(550) }, seconds: 2 })
+          a.soundAt(center, dsFx.vacuumSound)
+          a.battle.hit(a.foe, center, { stun: 0.6, lift: { height: 40, seconds: 0.6, land: center } })
+        })
+      },
+    },
+    {
+      spell: 'ion_shell',
+      anim: 'ion_shell_anim',
+      close: true,
+      lands: 0.8,
+      run(a) {
+        // He shells himself; the shell zaps his foe as they fight.
+        a.later(0.2, () => {
+          a.fx(dsFx.shell, a.me.pos, { parent: a.me.entity, points: { 1: radius(50) }, seconds: 3 })
+          a.sound(a.me.entity, dsFx.shellSound)
+        })
+        for (const t of [0.8, 1.6, 2.4]) {
+          a.later(t, () => {
+            a.fx(dsFx.zap, a.me.pos, { parent: a.me.entity, ...(a.foe.entity !== undefined ? { follow: { 1: a.foe.entity } } : {}), seconds: 0.6 })
+            a.battle.hit(a.foe, a.me.pos)
+          })
+        }
+      },
+    },
+  ],
+  finisher: {
+    spell: 'wall_of_replica',
+    anim: 'wall_anim',
+    seconds: 2.2,
+    lands: 1.6,
+    run(a) {
+      // A wall of light rises between them; the foe's own replica steps out of it and strikes it down.
+      a.later(0.2, () => {
+        const mid = add(a.me.pos, scale(sub(a.foe.pos, a.me.pos), 0.5))
+        const along = rotateFlat(toward(a.me, a.foe), 90)
+        a.fx(dsFx.wall, add(mid, scale(along, -650)), { points: { 1: add(mid, scale(along, 650)) }, seconds: 2 })
+        a.sound(a.me.entity, dsFx.wallSound)
+        a.battle.hit(a.foe, mid)
+      })
+      a.later(0.7, () => {
+        a.fx(dsFx.replicate, a.foe.pos, { parent: a.foe.entity, seconds: 2 })
+        const spot = add(a.foe.pos, scale(toward(a.foe, a.me), 120))
+        const m = dotaModels[a.foe.spec.model] as { resource: string; attack?: string }
+        const c = a.battle.prop(declare(m.resource), spot, yawOf(sub(a.foe.pos, spot)), { seconds: 1.4, color: 0xc8a0ff })
+        const e = c?.entity()
+        if (e !== undefined && m.attack) playLoop(e, m.attack)
+      })
+      for (const t of [1.0, 1.3]) a.later(t, () => a.battle.hit(a.foe, a.me.pos))
+      a.later(1.6, () => a.battle.hit(a.foe, a.me.pos, { lift: { height: 50, seconds: 0.5 } }))
+    },
+  },
+}
+
+// ---------------------------------------------------------------- Clockwerk
+const cwFx = {
+  battery: dotaFx('particles/units/heroes/hero_rattletrap/rattletrap_battery_assault.vpcf', 'particles/abilities/pocket/pocket_damage_buff.vpcf'),
+  shrapnel: dotaOnly('particles/units/heroes/hero_rattletrap/rattletrap_battery_shrapnel.vpcf'),
+  batteryLaunch: dotaSound('Hero_Rattletrap.Battery_Assault_Launch', 'Damage.Send.Crit'),
+  batteryHit: dotaSound('Hero_Rattletrap.Battery_Assault_Impact', 'Damage.Receive.Poison'),
+  flare: dotaFx('particles/units/heroes/hero_rattletrap/rattletrap_rocket_flare.vpcf', 'particles/abilities/unicorn/unicorn_ball_projectile.vpcf'),
+  flareBurst: dotaOnly('particles/units/heroes/hero_rattletrap/rattletrap_rocket_flare_explosion.vpcf'),
+  flareFire: dotaSound('Hero_Rattletrap.Rocket_Flare.Fire', 'Damage.Send.Crit'),
+  flareExplode: dotaSound('Hero_Rattletrap.Rocket_Flare.Explode', 'Damage.Send.Crit'),
+  hook: dotaFx('particles/units/heroes/hero_rattletrap/rattletrap_hookshot.vpcf', 'particles/abilities/kelvin/ice_beam_dmg.vpcf'),
+  hookFire: dotaSound('Hero_Rattletrap.Hookshot.Fire', 'Bebop.Hook.Cast'),
+  hookImpact: dotaSound('Hero_Rattletrap.Hookshot.Impact', 'Bebop.Hook.NPC'),
+  hookDamage: dotaSound('Hero_Rattletrap.Hookshot.Damage', 'Damage.Send.Crit', 'ult'),
+}
+
+const rattletrap: Kit = {
+  spells: [
+    {
+      spell: 'battery_assault',
+      anim: 'battery_assault',
+      close: true,
+      seconds: 1.6,
+      lands: 0.3,
+      run(a) {
+        // His battery crackles; shrapnel bursts into whoever is near, again and again.
+        a.fx(cwFx.battery, a.me.pos, { parent: a.me.entity, points: { 1: a.me.chest(), 2: x(600) }, seconds: 2.4 })
+        for (const t of [0.2, 0.9, 1.6]) {
+          a.later(t, () => {
+            const near = a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, a.me.pos) < 275)
+            const e = near[Math.floor(Math.random() * near.length)] ?? a.foe
+            a.fx(cwFx.shrapnel, a.me.chest(), { ...(e.chestEntity !== undefined ? { follow: { 1: e.chestEntity } } : { points: { 1: e.chest() } }), seconds: 1 })
+            a.sound(a.me.entity, cwFx.batteryLaunch)
+            a.sound(e.entity, cwFx.batteryHit)
+            a.battle.hit(e, a.me.pos, { stun: 0.1 })
+          })
+        }
+      },
+    },
+    {
+      spell: 'rocket_flare',
+      anim: 'rocketFlare_anim',
+      lands: 0.9,
+      run(a) {
+        // A rocket off his back, arcing onto the foe.
+        a.later(0.3, () => {
+          const at = a.foe.pos
+          const flight = Math.max(0.3, distance(a.me.pos, at) / 2250)
+          const rocket = a.fx(cwFx.flare, up(a.me.pos, 90), { points: { 1: at, 2: x(2250) } })
+          a.sound(a.me.entity, cwFx.flareFire)
+          a.later(flight, () => {
+            rocket?.remove()
+            a.fx(cwFx.flareBurst, at, { points: { 3: at }, seconds: 2 })
+            a.soundAt(at, cwFx.flareExplode)
+            for (const e of a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, at) < 600)) a.battle.hit(e, at, { stun: 0.4 })
+          })
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'hookshot',
+    anim: 'hookshot_start_anim',
+    seconds: 1.4,
+    lands: 0.6,
+    run(a) {
+      // The hook flies, bites, and reels him in: he crashes into the foe.
+      a.later(0.3, () => {
+        const head = a.foe.chestEntity
+        const chain = a.fx(cwFx.hook, a.me.chest(), { parent: a.me.entity, ...(head !== undefined ? { follow: { 1: head } } : {}), points: head === undefined ? { 1: a.foe.chest(), 2: x(6000), 3: x(2) } : { 2: x(6000), 3: x(2) } })
+        a.sound(a.me.entity, cwFx.hookFire)
+        a.later(0.1, () => a.sound(a.foe.entity, cwFx.hookImpact))
+        a.later(0.15, () => {
+          a.me.puppet?.play('hookshot_loop_anim', 0.4, a.battle.time)
+          a.battle.walk(a.me, add(a.foe.pos, scale(toward(a.foe, a.me), 90)), 2400)
+        })
+        a.later(0.35, () => {
+          chain?.remove()
+          a.sound(a.foe.entity, cwFx.hookDamage)
+          for (const e of a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, a.foe.pos) < 175)) a.battle.hit(e, a.me.pos, { stun: 1.6, lift: { height: 60, seconds: 0.4 } })
+        })
+      })
+    },
+  },
+}
+
+// ---------------------------------------------------------------- Clinkz
+const clinkzFx = {
+  strafe: dotaFx('particles/units/heroes/hero_clinkz/clinkz_strafe.vpcf', 'particles/abilities/pocket/pocket_damage_buff.vpcf'),
+  strafeSound: dotaSound('Hero_Clinkz.Strafe', 'Hornet.Assassinate.Zoom.In'),
+  arrow: dotaFx('particles/units/heroes/hero_clinkz/clinkz_searing_arrow.vpcf', 'particles/abilities/unicorn/unicorn_ball_projectile.vpcf'),
+  searing: dotaSound('Hero_Clinkz.SearingArrows', ''),
+  searingHit: dotaSound('Hero_Clinkz.SearingArrows.Impact', 'Damage.Send.Crit'),
+  smoke: dotaFx('particles/units/heroes/hero_clinkz/clinkz_windwalk.vpcf', 'particles/abilities/pocket/pocket_satchel_detonation.vpcf'),
+  walk: dotaSound('Hero_Clinkz.WindWalk', 'Abrams.Melee.Swing'),
+  rise: dotaOnly('particles/units/heroes/hero_clinkz/clinkz_burning_army_start.vpcf'),
+  archer: dotaSound('Hero_Clinkz.Skeleton_Archer.Spawn', ''),
+}
+
+const clinkz: Kit = {
+  spells: [
+    {
+      spell: 'strafe',
+      anim: attackAnim('clinkz') ?? 'attack_anim',
+      seconds: 1.6,
+      lands: 0.3,
+      run(a) {
+        // His bow blurs: a stream of arrows.
+        a.fx(clinkzFx.strafe, a.me.pos, { parent: a.me.entity, seconds: 1.6 })
+        a.sound(a.me.entity, clinkzFx.strafeSound)
+        for (const [i, t] of [0.1, 0.35, 0.6, 0.85, 1.1].entries()) {
+          a.later(t, () => {
+            a.me.puppet?.play(attackAnim('clinkz') ?? 'attack_anim', 0.3, a.battle.time)
+            a.battle.bolt(clinkzFx.arrow, a.me.hand(), a.foe, 1900, () => {
+              a.sound(a.foe.entity, clinkzFx.searingHit)
+              a.battle.hit(a.foe, a.me.pos, i === 4 ? { lift: { height: 30, seconds: 0.3 } } : {})
+            }, { cp4: true })
+          })
+        }
+      },
+    },
+    {
+      spell: 'searing_arrows',
+      anim: attackAnim('clinkz') ?? 'attack_anim',
+      lands: 0.5,
+      run(a) {
+        a.later(0.2, () => {
+          a.sound(a.me.entity, clinkzFx.searing)
+          a.battle.bolt(clinkzFx.arrow, a.me.hand(), a.foe, 1900, () => {
+            a.sound(a.foe.entity, clinkzFx.searingHit)
+            a.battle.hit(a.foe, a.me.pos)
+          }, { cp4: true })
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'skeleton_walk',
+    anim: 'windwalk_anim',
+    seconds: 1.8,
+    lands: 1.4,
+    run(a) {
+      // He fades into smoke, walks unseen to his foe's side, and the archers rise with him.
+      a.fx(clinkzFx.smoke, a.me.pos, { parent: a.me.entity, points: { 1: a.me.pos }, seconds: 2 })
+      a.sound(a.me.entity, clinkzFx.walk)
+      a.battle.fade(a.me, 60)
+      const side = rotateFlat(toward(a.foe, a.me), 70)
+      a.later(0.2, () => a.battle.walk(a.me, add(a.foe.pos, scale(side, 260)), 520))
+      a.later(1.1, () => {
+        a.battle.fade(a.me, 255)
+        for (const k of [-1, 1]) a.fx(clinkzFx.rise, add(a.me.pos, scale(rotateFlat(side, 90 * k), 120)), { seconds: 2 })
+        a.sound(a.me.entity, clinkzFx.archer)
+      })
+      for (const t of [1.2, 1.3, 1.4]) {
+        a.later(t, () =>
+          a.battle.bolt(clinkzFx.arrow, a.me.hand(), a.foe, 1900, () => {
+            a.sound(a.foe.entity, clinkzFx.searingHit)
+            a.battle.hit(a.foe, a.me.pos, t === 1.4 ? { lift: { height: 50, seconds: 0.4 } } : {})
+          }, { cp4: true }),
+        )
+      }
+    },
+  },
+}
+
+// ---------------------------------------------------------------- Dark Willow
+const dwFx = {
+  bramble: dotaFx('particles/units/heroes/hero_dark_willow/dark_willow_bramble.vpcf', 'particles/abilities/inferno/inferno_napalm_debuff.vpcf'),
+  rooted: dotaOnly('particles/units/heroes/hero_dark_willow/dark_willow_bramble_root.vpcf'),
+  brambleCast: dotaSound('Hero_DarkWillow.Brambles.Cast', 'Inferno.FireBomb.Cast'),
+  brambleHit: dotaSound('Hero_DarkWillow.Bramble.Target', 'Damage.Receive.Poison'),
+  curse: dotaFx('particles/units/heroes/hero_dark_willow/dark_willow_ley_cast.vpcf', 'particles/abilities/gigawatt/gigawatt_lightning_ball_zap.vpcf'),
+  crown: dotaOnly('particles/units/heroes/hero_dark_willow/dark_willow_leyconduit_start.vpcf'),
+  crownBurst: dotaOnly('particles/units/heroes/hero_dark_willow/dark_willow_leyconduit_marker.vpcf'),
+  crownCast: dotaSound('Hero_DarkWillow.Ley.Cast', 'Abrams.Melee.Swing'),
+  crownStun: dotaSound('Hero_DarkWillow.Ley.Stun', 'Damage.Send.Crit'),
+  wisp: dotaFx('particles/units/heroes/hero_dark_willow/dark_willow_willowisp_ambient.vpcf', 'particles/abilities/gigawatt/gigawatt_lightning_ball_zap.vpcf'),
+  wispBolt: dotaOnly('particles/units/heroes/hero_dark_willow/dark_willow_willowisp_base_attack.vpcf'),
+  wispPop: dotaOnly('particles/units/heroes/hero_dark_willow/dark_willow_willowisp_base_attack_explode.vpcf'),
+  wispCast: dotaSound('Hero_DarkWillow.WispStrike.Cast', 'Gigawatt.PowerSurge.Cast', 'ult'),
+  wispHit: dotaSound('Hero_DarkWillow.WillOWisp.Damage', 'Damage.Send.Crit'),
+}
+
+const darkWillow: Kit = {
+  spells: [
+    {
+      spell: 'bramble_maze',
+      anim: 'cast1_bramble',
+      lands: 0.8,
+      run(a) {
+        // Brambles burst up round her foe and one latches on.
+        a.later(0.3, () => {
+          a.sound(a.me.entity, dwFx.brambleCast)
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * 360
+            a.fx(dwFx.bramble, add(a.foe.pos, scale(rotateFlat(toward(a.foe, a.me), ang), i % 2 ? 220 : 120)), { seconds: 3 })
+          }
+          a.later(0.3, () => {
+            a.fx(dwFx.rooted, a.foe.pos, { parent: a.foe.entity, points: { 3: a.foe.pos }, seconds: 2.5 })
+            a.sound(a.foe.entity, dwFx.brambleHit)
+            a.battle.hit(a.foe, a.foe.pos, { stun: 2.0 })
+          })
+        })
+      },
+    },
+    {
+      spell: 'cursed_crown',
+      anim: 'cast3_cursed_crown',
+      lands: 1.6,
+      run(a) {
+        // A crown of fae light on the foe; it bursts and everyone near it reels.
+        a.later(0.2, () => {
+          a.fx(dwFx.curse, a.me.hand(), { points: { 1: a.foe.chest() }, seconds: 1.2 })
+          a.sound(a.me.entity, dwFx.crownCast)
+          a.fx(dwFx.crown, a.foe.pos, { parent: a.foe.entity, ...(a.foe.entity !== undefined ? { follow: { 3: a.foe.entity, 4: a.foe.entity } } : {}), seconds: 1.4 })
+        })
+        a.later(1.6, () => {
+          const at = a.foe.pos
+          a.fx(dwFx.crownBurst, at, { points: { 2: x(360) }, seconds: 2 })
+          a.soundAt(at, dwFx.crownStun)
+          for (const e of a.battle.enemiesOf(a.me).filter((e) => distance(e.pos, at) < 360)) a.battle.hit(e, at, { stun: 2.4 })
+        })
+      },
+    },
+  ],
+  finisher: {
+    spell: 'bedlam',
+    anim: 'cast4_wisp_self',
+    seconds: 2.2,
+    lands: 1.9,
+    run(a) {
+      // Jex whirls round her and pelts the foe with bolt after bolt.
+      const jex = a.battle.point(up(a.me.pos, 60))
+      if (jex) a.fx(dwFx.wisp, up(a.me.pos, 60), { parent: jex.entity(), seconds: 2.4 })
+      a.sound(a.me.entity, dwFx.wispCast)
+      let ang = 0
+      let jexAt = up(a.me.pos, 60)
+      a.battle.move((_now, dt) => {
+        ang += dt * Math.PI * 2 * 0.6
+        jexAt = up(add(a.me.pos, { x: Math.cos(ang) * 160, y: Math.sin(ang) * 160, z: 0 }), 60)
+        jex?.move(jexAt)
+        return a.me.alive
+      })
+      for (let i = 0; i < 7; i++) {
+        a.later(0.3 + i * 0.25, () => {
+          const from = jexAt
+          const c = a.foe.chestEntity
+          const bolt = a.fx(dwFx.wispBolt, from, { ...(c !== undefined ? { follow: { 1: c } } : {}), points: c === undefined ? { 1: a.foe.chest(), 2: x(1400) } : { 2: x(1400) } })
+          a.later(0.2, () => {
+            bolt?.remove()
+            a.fx(dwFx.wispPop, a.foe.chest(), { points: { 3: a.foe.chest() }, seconds: 1 })
+            a.sound(a.foe.entity, dwFx.wispHit)
+            a.battle.hit(a.foe, a.me.pos, i === 6 ? { lift: { height: 50, seconds: 0.4 } } : {})
+          })
+        })
+      }
+    },
+  },
+}
+
 /** kits are the heroes' battle moves, by hero id. */
 export const kits: Readonly<Record<string, Kit>> = {
   invoker,
@@ -2819,4 +3155,8 @@ export const kits: Readonly<Record<string, Kit>> = {
   lina,
   zuus,
   tidehunter,
+  dark_seer: darkSeer,
+  rattletrap,
+  clinkz,
+  dark_willow: darkWillow,
 }

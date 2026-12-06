@@ -249,6 +249,8 @@ const recasts: Record<string, readonly (readonly [key: number, delay: number])[]
   alchemist: [[2, 0.8]],
   ancient_apparition: [[4, 0.2]],
   tiny: [[3, 0.5]],
+  // Searing Arrows' key turns its autocast back on; a second Skeleton Walk ends the first, so the archers rise.
+  clinkz: [[2, 0.2], [4, 0.3]],
 }
 
 export function selfTestFrame(t: number): void {

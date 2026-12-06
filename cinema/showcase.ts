@@ -122,6 +122,10 @@ export const faceHeights: Readonly<Record<string, number>> = {
   lina: 62,
   zuus: 66,
   tidehunter: 80,
+  dark_seer: 66,
+  rattletrap: 62,
+  clinkz: 58,
+  dark_willow: 56,
 }
 
 /** scripts are showcases written by hand, by hero id. */

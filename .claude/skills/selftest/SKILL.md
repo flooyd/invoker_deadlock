@@ -35,7 +35,7 @@ It runs `modlock dev --json --no-game --watch=false -- selftest`, then
 
 The run ends with `[selftest] done`. It takes about 2.5 minutes with 15 heroes,
 and each hero adds 6 s. The wrapper closes stdin when it sees `done`, or
-after `limitSeconds` (420 s since 25 heroes, in `scripts/selftest.mjs`),
+after `limitSeconds` (540 s since 39 heroes, in `scripts/selftest.mjs`),
 and kills the process 15 s after that. Raise it as batches of heroes are
 added (about 6 s a hero).
 

@@ -105,11 +105,15 @@ const attackSounds: Readonly<Record<string, { readonly swing: string; readonly h
   chaos_knight: { swing: dotaSound('Hero_ChaosKnight.PreAttack', ''), hit: dotaSound('Hero_ChaosKnight.Attack', '') },
   chen: { swing: dotaSound('Hero_Chen.Attack', ''), hit: dotaSound('Hero_Chen.ProjectileImpact', '') },
   meepo: { swing: dotaSound('Hero_Meepo.PreAttack', ''), hit: dotaSound('Hero_Meepo.Attack', '') },
+  dark_seer: { swing: dotaSound('Hero_DarkSeer.PreAttack', ''), hit: dotaSound('Hero_DarkSeer.Attack', '') },
   puck: { swing: dotaSound('Hero_Puck.Attack', ''), hit: dotaSound('Hero_Puck.ProjectileImpact', '') },
+  rattletrap: { swing: dotaSound('Hero_Rattletrap.PreAttack', ''), hit: dotaSound('Hero_Rattletrap.Attack', '') },
   pudge: { swing: dotaSound('Hero_Pudge.PreAttack', ''), hit: dotaSound('Hero_Pudge.Attack', '') },
   sniper: { swing: dotaSound('Hero_Sniper.attack', ''), hit: dotaSound('Hero_Sniper.ProjectileImpact', '') },
   tiny: { swing: dotaSound('Hero_Tiny.PreAttack', ''), hit: dotaSound('Hero_Tiny.Attack', '') },
   tidehunter: { swing: dotaSound('hero_tidehunter.PreAttack', ''), hit: dotaSound('hero_tidehunter.Attack', '') },
+  dark_willow: { swing: dotaSound('Hero_DarkWillow.Attack', ''), hit: dotaSound('Hero_DarkWillow.ProjectileImpact', '') },
+  clinkz: { swing: dotaSound('Hero_Clinkz.Attack', ''), hit: dotaSound('Hero_Clinkz.ProjectileImpact', '') },
 }
 
 /** pace turns Dota's attack timing into the mod's. */
