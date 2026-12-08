@@ -32,7 +32,7 @@ using ValveResourceFormat.ResourceTypes;
 
 var cmd = args.Length > 0 ? args[0] : "help";
 var vpk = Environment.GetEnvironmentVariable("DOTA_VPK")
-    ?? @"C:\Program Files (x86)\Steam\steamapps\common\dota 2 beta\game\dota\pak01_dir.vpk";
+    ?? SteamPath(@"dota 2 beta\game\dota\pak01_dir.vpk");
 using var pak = new Package();
 pak.Read(vpk);
 
@@ -182,7 +182,7 @@ switch (cmd)
             // would shadow Deadlock's own when mounted.
             using var deadlock = new Package();
             var deadlockVpk = Environment.GetEnvironmentVariable("DEADLOCK_VPK")
-                ?? @"C:\Program Files (x86)\Steam\steamapps\common\Deadlock\game\citadel\pak01_dir.vpk";
+                ?? SteamPath(@"Deadlock\game\citadel\pak01_dir.vpk");
             if (File.Exists(deadlockVpk)) deadlock.Read(deadlockVpk);
             while (queue.Count > 0)
             {
@@ -514,6 +514,17 @@ static string Stats(SKBitmap b)
     return $"R {r / n:F1} G {g / n:F1} B {bl / n:F1} A {a / n:F1}";
 }
 
+// SteamPath is a game file in Steam's default library: Windows' Program Files,
+// or ~/.local/share/Steam elsewhere. The build scripts pass the real paths in
+// DOTA_VPK and DEADLOCK_VPK (scripts/platform.mjs reads Steam's libraries).
+static string SteamPath(string rel)
+{
+    if (OperatingSystem.IsWindows())
+        return Path.Combine(@"C:\Program Files (x86)\Steam\steamapps\common", rel);
+    var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    return Path.Combine(home, ".local", "share", "Steam", "steamapps", "common", rel.Replace('\\', '/'));
+}
+
 Resource Load(string path)
 {
     var entry = pak.FindEntry(path) ?? throw new FileNotFoundException(path);
@@ -529,12 +540,70 @@ static class Audio
     /// <summary>WavToMp3 encodes a WAV (resampled to 44.1 kHz first if need be) to an MP3 file, and returns its bytes.</summary>
     public static byte[] WavToMp3(byte[] wav, string outFile)
     {
+        if (!OperatingSystem.IsWindows())
+            FfmpegToMp3(wav, outFile);
+        else
+            WindowsToMp3(wav, outFile);
+        return Polish(outFile);
+    }
+
+    /// <summary>WindowsToMp3 encodes with Windows' own MP3 encoder (Media Foundation).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static void WindowsToMp3(byte[] wav, string outFile)
+    {
         NAudio.MediaFoundation.MediaFoundationApi.Startup();
         using var reader = new NAudio.Wave.WaveFileReader(new MemoryStream(wav));
         NAudio.Wave.IWaveProvider source = reader;
         if (reader.WaveFormat.SampleRate != 44100)
             source = new NAudio.Wave.MediaFoundationResampler(reader, new NAudio.Wave.WaveFormat(44100, 16, reader.WaveFormat.Channels));
         NAudio.Wave.MediaFoundationEncoder.EncodeToMp3(source, outFile, 128000);
+    }
+
+    /// <summary>FfmpegToMp3 encodes with ffmpeg's LAME (Linux and macOS): 44.1 kHz, 128 kbps CBR, no tags.</summary>
+    static void FfmpegToMp3(byte[] wav, string outFile)
+    {
+        var tmp = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(tmp, wav);
+            Ffmpeg(["-f", "wav", "-i", tmp, "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k",
+                "-write_xing", "0", "-id3v2_version", "0", "-write_id3v1", "0", "-f", "mp3", outFile], null);
+        }
+        finally { File.Delete(tmp); }
+    }
+
+    /// <summary>Ffmpeg runs ffmpeg with input on stdin (when given) and returns its stdout.</summary>
+    static byte[] Ffmpeg(string[] args, byte[]? input)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("ffmpeg")
+        {
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+        };
+        foreach (var a in (string[])["-hide_banner", "-loglevel", "error", "-y", .. args]) info.ArgumentList.Add(a);
+        System.Diagnostics.Process p;
+        try { p = System.Diagnostics.Process.Start(info)!; }
+        catch (System.ComponentModel.Win32Exception) { throw new InvalidOperationException("ffmpeg is not installed (it decodes and encodes the sounds off Windows)"); }
+        using (p)
+        {
+            var writer = Task.Run(() =>
+            {
+                try { if (input is not null) p.StandardInput.BaseStream.Write(input); }
+                catch (IOException) { }
+                finally { p.StandardInput.Close(); }
+            });
+            var error = p.StandardError.ReadToEndAsync();
+            using var output = new MemoryStream();
+            p.StandardOutput.BaseStream.CopyTo(output);
+            writer.Wait();
+            p.WaitForExit();
+            if (p.ExitCode != 0) throw new InvalidOperationException($"ffmpeg failed: {error.Result.Trim()}");
+            return output.ToArray();
+        }
+    }
+
+    /// <summary>Polish makes an encoded MP3 file start the way Deadlock's do, and returns its bytes.</summary>
+    static byte[] Polish(string outFile)
+    {
         // Windows writes an ID3v2 tag first; Deadlock's sounds start with audio
         // frames, so drop it (and an ID3v1 tag at the end).
         var mp3 = File.ReadAllBytes(outFile);
@@ -612,6 +681,12 @@ static class Audio
     /// <summary>Mp3ToWav decodes an MP3 to mono 16-bit PCM at rate (linear resampling).</summary>
     public static byte[] Mp3ToWav(byte[] mp3, int rate)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            // ffmpeg's decoder handles Dota's MPEG-2 frames; it downmixes and resamples too.
+            var pcm = Ffmpeg(["-f", "mp3", "-i", "pipe:0", "-ac", "1", "-ar", rate.ToString(CultureInfo.InvariantCulture), "-f", "s16le", "pipe:1"], mp3);
+            return Wav(pcm, rate);
+        }
         // NAudio's Mp3FileReader decodes with Windows' own MP3 codec (ACM), which
         // handles Dota's MPEG-2 frames; NLayer stopped after ~40% of them.
         using var mpeg = new NAudio.Wave.Mp3FileReader(new MemoryStream(mp3));
@@ -629,11 +704,7 @@ static class Audio
         var sourceRate = mpeg.WaveFormat.SampleRate;
         var ratio = (double)sourceRate / rate;
         var count = (int)(samples.Count / ratio);
-        using var ms = new MemoryStream();
-        using var w = new BinaryWriter(ms);
-        w.Write("RIFF"u8); w.Write(36 + count * 2); w.Write("WAVE"u8);
-        w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
-        w.Write("data"u8); w.Write(count * 2);
+        var pcm16 = new byte[count * 2];
         for (var i = 0; i < count; i++)
         {
             var at = i * ratio;
@@ -642,8 +713,20 @@ static class Audio
             var a = samples[Math.Min(j, samples.Count - 1)];
             var b = samples[Math.Min(j + 1, samples.Count - 1)];
             var v = Math.Clamp(a + (b - a) * f, -1f, 1f);
-            w.Write((short)(v * 32767));
+            BitConverter.GetBytes((short)(v * 32767)).CopyTo(pcm16, 2 * i);
         }
+        return Wav(pcm16, rate);
+    }
+
+    /// <summary>Wav wraps mono 16-bit PCM in a 44-byte WAV header (the layout Normalize, Cut and silences read).</summary>
+    static byte[] Wav(byte[] pcm, int rate)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write("RIFF"u8); w.Write(36 + pcm.Length); w.Write("WAVE"u8);
+        w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write("data"u8); w.Write(pcm.Length);
+        w.Write(pcm);
         w.Flush();
         return ms.ToArray();
     }

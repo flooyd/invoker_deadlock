@@ -10,14 +10,14 @@ export interface CinemaLine {
 
 export const cinemaLines = {
   jugg_intro: { event: "Cinema.jugg_intro", text: "I'm the Juggernaut!", seconds: 1.38 },
-  es_intro: { event: "Cinema.es_intro", text: "Earth Spirit!", seconds: 1.22 },
-  np_intro: { event: "Cinema.np_intro", text: "Nature's guardian returns.", seconds: 3.28 },
+  es_intro: { event: "Cinema.es_intro", text: "Earth Spirit!", seconds: 1.2 },
+  np_intro: { event: "Cinema.np_intro", text: "Nature's guardian returns.", seconds: 3.27 },
   invoker_name: { event: "Cinema.invoker_name", text: "Throughout the aeons I have been known by many names... but my true name of power... is...", seconds: 8.78 },
-  invoker_carl: { event: "Cinema.invoker_carl", text: "Carl!", seconds: 1.75 },
-  puck_intro: { event: "Cinema.puck_intro", text: "In your tongue I am known as Puck.", seconds: 3.23 },
-  invoker_mix: { event: "Cinema.invoker_mix", text: "Did I mix my magics?", seconds: 2.48 },
-  invoker_immortality: { event: "Cinema.invoker_immortality", text: "Immortality!", seconds: 2.95 },
-  roshan_fallen: { event: "Cinema.roshan_fallen", text: "Roshan has fallen to the Radiant!", seconds: 2.68 },
+  invoker_carl: { event: "Cinema.invoker_carl", text: "Carl!", seconds: 1.72 },
+  puck_intro: { event: "Cinema.puck_intro", text: "In your tongue I am known as Puck.", seconds: 3.21 },
+  invoker_mix: { event: "Cinema.invoker_mix", text: "Did I mix my magics?", seconds: 2.46 },
+  invoker_immortality: { event: "Cinema.invoker_immortality", text: "Immortality!", seconds: 2.93 },
+  roshan_fallen: { event: "Cinema.roshan_fallen", text: "Roshan has fallen to the Radiant!", seconds: 2.66 },
 } as const satisfies Record<string, CinemaLine>
 
 export type CinemaLineId = keyof typeof cinemaLines

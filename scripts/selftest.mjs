@@ -15,7 +15,8 @@ import { join } from 'node:path'
 
 const all = process.argv.includes('--all')
 const limitSeconds = 540
-const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
+import { modlock } from './platform.mjs'
+
 const project = join(import.meta.dirname, '..')
 const interesting = /\[(selftest|spawner|look|orbs|tornado|chaos meteor|invoker|npcs|ai)]|ticker failed|error|refused|panic/i
 

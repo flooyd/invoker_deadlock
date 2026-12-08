@@ -40,21 +40,16 @@
 //
 // Never commit or publish the files under modlock-tools (Valve's audio). The
 // generated .ts holds only event names and caption text. Mount afterwards
-// (scripts/mount.mjs, or .\play.ps1) and restart the game: sound events load
+// (scripts/mount.mjs, or ./play.sh) and restart the game: sound events load
 // at start.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { compile, compileMany, contentAddon, deadlockVpk as deadlockPak, exporter, gameAddon, modlock } from './platform.mjs'
 
 const root = join(import.meta.dirname, '..')
-const sdk = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'))
-const content = join(sdk, 'content', 'citadel_addons', 'invoker')
-const game = join(sdk, 'game', 'citadel_addons', 'invoker')
-const compiler = join(sdk, 'game', 'bin', 'win64', 'resourcecompiler.exe')
-const exporter = join(root, 'tools', 'dota-export', 'bin', 'dota-export.exe')
-const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
-const deadlockPak = process.env.DEADLOCK_VPK ?? 'C:/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk'
+const content = contentAddon
+const game = gameAddon
 const gen = join(root, 'core', 'voice.gen.ts')
 const cinemaSpec = join(root, 'cinema', 'lines.json')
 const cinemaGen = join(root, 'cinema', 'lines.gen.ts')
@@ -66,9 +61,6 @@ const rootManifest = 'soundevents/soundevents_manifest.vrman'
 /** voName maps a hero id to Dota's voice folder and caption file name, where they differ. */
 const voName = { crystal_maiden: 'crystalmaiden', blood_seeker: 'bloodseeker' }
 
-function compile(src) {
-  execFileSync(compiler, ['-danger_mode_ignore_schema_mismatches', '-game', join(sdk, 'game', 'citadel'), '-i', src, '-nop4', '-f'], { stdio: 'pipe' })
-}
 function exporterRun(args) {
   try {
     return execFileSync(exporter, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 })
@@ -168,17 +160,17 @@ for (const hero of heroes) {
   lines[hero] = out
 }
 
-// Compile the audio (one compiler run per line; each takes a moment).
+// Compile the audio, all at once (one Proton start per batch on Linux); the
+// compiler exits non-zero on warnings too, so the built file decides.
+compileMany(
+  Object.values(lines).flatMap((list) => list.filter((l) => !l.kept).map((l) => l.source)),
+  { label: 'voice lines' },
+)
 let compiled = 0
 for (const [hero, list] of Object.entries(lines)) {
-  lines[hero] = list.filter(({ file, source, kept }) => {
+  lines[hero] = list.filter(({ file, kept }) => {
     const target = join(game, 'sounds', 'vo', 'dota', hero, `${file}.vsnd_c`)
     if (kept) return true
-    try {
-      compile(source)
-    } catch {
-      // the compiler exits non-zero on warnings too; the output decides
-    }
     if (!existsSync(target)) {
       console.log(`${hero}: ${file} did not compile`)
       return false

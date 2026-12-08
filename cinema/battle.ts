@@ -244,7 +244,7 @@ interface Timer {
 
 /**
  * deathSeconds is how long each hero's death animation runs: Dota's frames
- * over its fps, read with `tools/dota-export/bin/dota-export.exe sequences
+ * over its fps, read with `tools/dota-export/bin/dota-export sequences
  * models/heroes/<hero>/<hero>.vmdl` (the catalogue's `death` sequence). A
  * body is frozen just before the end, since a one-shot that ends goes back
  * to the idle loop: a flat 2 s stood Lion (1.1 s) and Crystal Maiden (1.0 s)

@@ -10,13 +10,11 @@
 // It takes a minute or two the first time.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 const cache = join(root, '.cache', 'sound_events.txt')
-const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
-const pak = process.env.DEADLOCK_VPK ?? 'C:/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk'
+import { contentAddon, deadlockVpk as pak, modlock } from './platform.mjs'
 
 function build() {
   const listing = execFileSync(modlock, ['vpk', 'list', pak], { encoding: 'utf8', maxBuffer: 1 << 28 })
@@ -45,7 +43,7 @@ function load() {
   const names = new Set(readFileSync(cache, 'utf8').split(/\r?\n/).filter(Boolean))
   // The mod's own events: Dota voice lines (scripts/voice.mjs) and Dota spell
   // sounds (scripts/dotasounds.mjs).
-  const ours = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'), 'content', 'citadel_addons', 'invoker', 'soundevents')
+  const ours = join(contentAddon, 'soundevents')
   for (const f of existsSync(ours) ? readdirSync(ours) : []) {
     if (!/^invoker_dota_.*\.vsndevts$/.test(f)) continue
     for (const m of readFileSync(join(ours, f), 'utf8').matchAll(/^\t"([^"]+)" =/gm)) names.add(m[1])

@@ -8,10 +8,11 @@
 // (scripts/particles.mjs exports it). Lines read "cpN <- Class.field" per file;
 // "radius?" marks a control point component feeding a radius-like field.
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const content = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'), 'content', 'citadel_addons', 'invoker')
+import { contentAddon } from './platform.mjs'
+
+const content = contentAddon
 const seen = new Set()
 
 function blockAt(text, start) {

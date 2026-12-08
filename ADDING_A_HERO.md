@@ -7,17 +7,17 @@ model with no hero code can still stand as an NPC.
 
 ## 1. The model
 
-1. Run `.\assets\build.ps1 <hero>`. Use Dota's model folder name (`furion`,
+1. Run `node assets/build.mjs <hero>`. Use Dota's model folder name (`furion`,
    `nevermore`, `zuus`) or a common name (`natures_prophet`, `shadow_fiend`,
-   `zeus`); the aliases are at the top of `build.ps1`. Run
-   `tools\dota-export\bin\dota-export.exe list models/heroes/` to see every
-   folder. While Deadlock is open, add `-NoMount`; `.\play.ps1` copies the
+   `zeus`); the aliases are at the top of `build.mjs`. Run
+   `tools/dota-export/bin/dota-export list models/heroes/` to see every
+   folder. While Deadlock is open, add `--no-mount`; `./play.sh` copies the
    models in at the next start.
 2. The script does everything, with no Source 2 Viewer needed:
    - if the hero isn't in
      `~/modlock-tools/content/citadel_addons/invoker/models/heroes/<hero>/`
      yet, it decompiles the models from Dota's pak, the same way Source 2
-     Viewer's "Decompile & export" does (`-Export` redoes this). A hand
+     Viewer's "Decompile & export" does (`--export` redoes this). A hand
      export from Source 2 Viewer into that folder works too;
    - sorts the export into the base model, body parts (head, wings, weapon,
      cape: no animations, shared bones), units (summons, spirits) and props;
@@ -38,13 +38,13 @@ model with no hero code can still stand as an NPC.
    guessed `idle`, `run`, `attack`, `death` and `spawn` sequences, plus every
    sequence name. If a guess is wrong, try names in game with `/anim <name>`
    and override them in code; never edit the generated file.
-4. Restart `modlock dev` (`.\play.ps1`). New models only load at start.
+4. Restart `modlock dev` (`./play.sh`). New models only load at start.
 
 Gotchas are in `NOTES.md` under "Dota model pipeline".
 
 ## 2. The code
 
-`build.ps1` already scaffolded `heroes/<hero>/` from Dota's data (above).
+`build.mjs` already scaffolded `heroes/<hero>/` from Dota's data (above).
 Each placeholder spell has the real ability's description and values in a
 comment at its top; replace the placeholder body with the real effect. For a
 hero with no Dota model, or a custom kit, scaffold by hand:
@@ -246,7 +246,7 @@ Rules every spell follows:
 - **`icon: dotaIcon('<dota ability name>')` puts the Dota icon in the HUD
   slot.**
   - `node scripts/icons.mjs` compiles every icon the code names into the mod's
-    `content/images/` (NOTES.md, "Ability icons"). `build.ps1` and
+    `content/images/` (NOTES.md, "Ability icons"). `build.mjs` and
     `new-hero.mjs` run it.
   - New icons show after a `modlock dev` restart. Until then the slot shows
     the spell's name.

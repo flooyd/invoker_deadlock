@@ -93,6 +93,82 @@ def info(path):
         "meshes": len(re.findall(r'_class = "RenderMeshFile"', t)),
     }
 
+# Activities for a restored animation, by a word in its name, when no sibling
+# model has the same animation (restore_animations).
+ACTIVITY_WORDS = [
+    # The Earth spirit's two casts, as the Windows export (Source 2 Viewer) tagged them.
+    ("thunder_clap", "ACT_DOTA_CAST_ABILITY_1"), ("castboulder", "ACT_DOTA_CAST_ABILITY_2"),
+    ("idle", "ACT_DOTA_IDLE"), ("run", "ACT_DOTA_RUN"), ("attack", "ACT_DOTA_ATTACK"),
+    ("die", "ACT_DOTA_DIE"), ("death", "ACT_DOTA_DIE"), ("spawn", "ACT_DOTA_SPAWN"),
+    ("despawn", "ACT_DOTA_DESPAWN"), ("disabled", "ACT_DOTA_DISABLED"), ("flail", "ACT_DOTA_FLAIL"),
+]
+LOOPING_WORDS = ("idle", "run", "disabled", "flail", "capture")
+
+def restore_animations(m, folder, stems):
+    """
+    restore_animations rebuilds an empty AnimationList from the model's own
+    animation .dmx files, or returns None. The exporter (VRF 20.1.7467) writes
+    Brewmaster's Earth spirit with no animations listed though its 14 .dmx are
+    there; without them this script took it for a body part (NOTES.md,
+    Releases). Each file <stem>_<name>.dmx becomes sequence <name>, as Source 2
+    Viewer named them; activity and looping come from a sibling model's
+    animation of the same name (the Void spirit's earthspirit_*), else from
+    words in the name.
+    """
+    text, stem = m["text"], m["path"].stem
+    if m["anims"] or '_class = "AnimationList"' not in text:
+        return None
+    meshes = {f.split("/")[-1].lower() for _, f in meshes_and_lods(text)[0] if f}
+    longer = [o for o in stems if o != stem and o.startswith(stem + "_")]
+    files = sorted(
+        p for p in folder.glob(f"{stem}_*.dmx")
+        if p.name.lower() not in meshes
+        and not any(p.stem.startswith(o + "_") for o in longer)
+        and not re.search(r"_lod\d+$", p.stem)
+    )
+    files = [p for p in files if b"DmeVertexData" not in p.read_bytes()[:4_000_000]]
+    if not files:
+        return None
+    known = {}
+    for other in folder.glob("*.vmdl"):
+        if other.stem == stem or other.stem.endswith("_full"):
+            continue
+        t = other.read_text(encoding="utf-8")
+        for s0, e0 in blocks(t, "AnimFile"):
+            b = t[s0:e0]
+            known.setdefault((field(b, "name") or "").lower(), (field(b, "activity_name") or "", bool(re.search(r"\blooping = true", b))))
+    # The folder the export names its files by (models/heroes/<hero>), from its own meshes.
+    mesh_files = [f for _, f in meshes_and_lods(text)[0] if f and "/" in f]
+    if not mesh_files:
+        return None
+    rel_dir = mesh_files[0].rsplit("/", 1)[0]
+    entries = []
+    for p in files:
+        name = p.stem[len(stem) + 1:]
+        activity, looping = known.get(name.lower(), (None, None))
+        low = name.lower()
+        if activity is None:
+            activity = next((a for w, a in ACTIVITY_WORDS if re.search(rf"(^|_|[a-z]){w}", low)), "")
+            looping = any(w in low for w in LOOPING_WORDS)
+        entries.append(
+            "\t\t\t\t\t\t\t{\n"
+            '\t\t\t\t\t\t\t\t_class = "AnimFile"\n'
+            f'\t\t\t\t\t\t\t\tname = "{name}"\n'
+            f'\t\t\t\t\t\t\t\tsource_filename = "{rel_dir}/{p.name}"\n'
+            "\t\t\t\t\t\t\t\tfade_in_time = 0.2\n\t\t\t\t\t\t\t\tfade_out_time = 0.2\n"
+            f"\t\t\t\t\t\t\t\tlooping = {'true' if looping else 'false'}\n"
+            "\t\t\t\t\t\t\t\tdelta = false\n\t\t\t\t\t\t\t\tworldSpace = false\n\t\t\t\t\t\t\t\thidden = false\n"
+            f'\t\t\t\t\t\t\t\tactivity_name = "{activity}"\n'
+            "\t\t\t\t\t\t\t\tactivity_weight = 1\n"
+            "\t\t\t\t\t\t\t},\n"
+        )
+    restored, n = re.subn(
+        r'(_class = "AnimationList"\s*children =\s*\[\s*\{\s*_class = "Folder"\s*children = )\[\s*\]',
+        lambda mm: mm.group(1) + "\n\t\t\t\t\t\t[\n" + "".join(entries) + "\t\t\t\t\t\t]",
+        text, count=1,
+    )
+    return restored if n else None
+
 def meshes_and_lods(text):
     """A model's render meshes [(name, filename)] and its LOD groups [[mesh names]]."""
     meshes = []
@@ -232,9 +308,16 @@ def main():
     else:
         content_root = models_dir.parent.parent
     here = pathlib.Path(__file__).resolve().parent
-    exporter = here.parent / "tools" / "dota-export" / "bin" / "dota-export.exe"
+    exporter = here.parent / "tools" / "dota-export" / "bin" / ("dota-export.exe" if sys.platform == "win32" else "dota-export")
 
     found = [info(p) for p in sorted(folder.glob("*.vmdl")) if not p.stem.endswith("_full")]
+    stems = [m["path"].stem for m in found]
+    for m in found:
+        restored = restore_animations(m, folder, stems)
+        if restored:
+            m["text"], m["restored"] = restored, True
+            m["anims"] = len(re.findall(r'_class = "AnimFile"', restored))
+            print(f"{m['path'].name}: restored {m['anims']} animations the export left out")
     if not found:
         sys.exit(f"no .vmdl files in {folder}")
     base = next((m for m in found if m["path"].stem == hero), None) or max(found, key=lambda m: m["anims"])
@@ -290,7 +373,7 @@ def main():
         for rel_path in paths:
             src = folder.parent / rel_path
             if not src.exists():
-                print(f"warning: {variant} needs {rel_path}; build that hero first (assets/build.ps1 {rel_path.split('/')[0]} -NoScaffold)")
+                print(f"warning: {variant} needs {rel_path}; build that hero first (node assets/build.mjs {rel_path.split('/')[0]} --no-scaffold)")
                 break
             extra.append(info(src))
         else:
@@ -305,7 +388,7 @@ def main():
     for m in units + props:
         text, dropped = clean_model(m["text"])
         target = m["path"]
-        if dropped:
+        if dropped or m.get("restored"):
             target = folder / f"{m['path'].stem}_full.vmdl"
             target.write_text(text, encoding="utf-8")
         compile_list.append(target)
@@ -316,7 +399,7 @@ def main():
     mats = materials(folder, [base] + parts + units + props + borrowed_parts, content_root)
     if mats:
         if not exporter.exists():
-            sys.exit(f"{exporter} is missing: build it with  dotnet build -c Release -o tools/dota-export/bin  (build.ps1 does)")
+            sys.exit(f"{exporter} is missing: build it with  dotnet build -c Release -o tools/dota-export/bin  (assets/build.mjs does)")
         args = [str(exporter), "convert", str(content_root)] + (["--force"] if force else []) + mats
         result = subprocess.run(args, capture_output=True, text=True)
         print(result.stdout.rstrip())

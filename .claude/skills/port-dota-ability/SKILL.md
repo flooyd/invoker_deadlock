@@ -52,7 +52,7 @@ Then:
    every damage.
 5. Type-check, run `node scripts/particles.mjs --code`,
    `node scripts/dotasounds.mjs` and `node scripts/sounds.mjs`, then the
-   self-test (`selftest`). Tell the user to restart with `.\play.ps1`.
+   self-test (`selftest`). Tell the user to restart with `./play.sh`.
 6. Give the cinema's battle the same ability (`cinema`, `cinema/moves.ts`).
 
 Things the self-test can't show (no renderer): whether a particle is visible

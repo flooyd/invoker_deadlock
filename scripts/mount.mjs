@@ -21,14 +21,11 @@
 // without touching the other.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const deadlock =
-  process.env.DEADLOCK_DIR ?? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock'
-const addon =
-  process.env.INVOKER_ADDON ??
-  join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'), 'game', 'citadel_addons', 'invoker')
+import { deadlockDir as deadlock, deadlockRunning, gameAddon, isWindows, modlock } from './platform.mjs'
+
+const addon = process.env.INVOKER_ADDON ?? gameAddon
 const mountDir = 'citadel/invoker_local'
 const name = 'INVOKER LOCAL'
 const gameinfo = join(deadlock, 'game', 'citadel', 'gameinfo.gi')
@@ -93,7 +90,13 @@ if (verb === 'status') {
   console.log(`removed the ${name} search path from ${gameinfo}`)
 } else if (verb === 'mount') {
   if (!existsSync(join(addon, 'models', 'heroes', 'invoker', 'invoker_full.vmdl_c'))) {
-    throw new Error(`no compiled invoker_full.vmdl_c under ${addon}; run assets/build.ps1 first`)
+    throw new Error(`no compiled invoker_full.vmdl_c under ${addon}; run node assets/build.mjs first`)
+  }
+  // Linux lets a folder be replaced while the game has files in it open, so
+  // check for the game itself (Windows refuses the rename below instead).
+  if (!isWindows && deadlockRunning()) {
+    console.error('mount: Deadlock or a modlock server is running. Close it, then mount again. Nothing was changed.')
+    process.exit(1)
   }
   // Keep one backup of the file as Steam shipped it.
   const backup = gameinfo + '.before-invoker'
@@ -131,7 +134,6 @@ function packSounds() {
   rmSync(stage, { recursive: true, force: true })
   mkdirSync(stage, { recursive: true })
   for (const d of dirs) renameSync(join(target, d), join(stage, d))
-  const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
   execFileSync(modlock, ['vpk', 'pack', stage, join(target, 'pak01_dir.vpk')], { stdio: 'pipe' })
   rmSync(stage, { recursive: true, force: true })
   console.log(`packed ${dirs.join(' and ')} into ${join(target, 'pak01_dir.vpk')}`)

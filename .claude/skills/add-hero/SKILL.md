@@ -7,8 +7,8 @@ description: Add a new playable hero (a Dota hero recreated on a Deadlock base h
 
 `ADDING_A_HERO.md` is the full guide. The steps:
 
-0. **Usually one command does it all:** `.\assets\build.ps1 <hero> -NoMount`
-   (without `-NoMount` when Deadlock is closed). It exports, builds the model,
+0. **Usually one command does it all:** `node assets/build.mjs <hero> --no-mount`
+   (without `--no-mount` when Deadlock is closed). It exports, builds the model,
    and scaffolds `heroes/<hero>/` from Dota's data with
    `new-hero.mjs <hero> --from-dota`: the real kit's names, numbers and icons,
    with placeholder effects. It also compiles the icons. Every hero gets this
@@ -36,7 +36,7 @@ description: Add a new playable hero (a Dota hero recreated on a Deadlock base h
    `cast_ability_N` or named after the ability.
    - Each spell's `icon: dotaIcon('<dota ability name>')` is its HUD picture.
      `scripts/icons.mjs` downloads it and compiles it into `content/images/`;
-     the scaffold and `build.ps1` both run it. It shows after a `modlock dev`
+     the scaffold and `build.mjs` both run it. It shows after a `modlock dev`
      restart. Never use a web URL as an image src: the host refuses the whole
      HUD (NOTES.md, "Ability icons").
    - Look up a name by hand at

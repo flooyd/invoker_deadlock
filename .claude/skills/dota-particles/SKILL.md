@@ -43,7 +43,7 @@ The pipeline, in order:
    ```
    `play` returns `{ object, move, remove }`. Remove looping effects
    yourself, in the spell's `end`, `died` or `dispose`.
-6. **Tell the user to restart** with `.\play.ps1`. New particles need precache
+6. **Tell the user to restart** with `./play.sh`. New particles need precache
    and the mount.
 
 ## Control point patterns

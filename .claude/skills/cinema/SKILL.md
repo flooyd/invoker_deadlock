@@ -47,7 +47,7 @@ history and the breakages.
 - A **shot** is `(scene, held) => Pose`. Read positions from `scene.marks`
   every call, so shots follow whatever moves the marks (the battle does).
   `held` lets a shot drift: push in, dolly, orbit, crane up.
-- Any animation's length: `dota-export.exe sequences <model.vmdl>` (above).
+- Any animation's length: `dota-export sequences <model.vmdl>` (above).
 - `ends: true` flies home by itself after the last hold. A preroll with path
   `cut` opens straight on the first shot (showcases).
 - New clips go in `cinema/clips/` and the `clips` list in `cinema/index.ts`;
@@ -62,7 +62,7 @@ high, circling). A whip pan is a short `orbit` move (0.5 s); a slam-in is
 
 **Picking a location.** The map's entity lump lists its landmarks and
 Valve's own cameras: decompile it with
-`DOTA_VPK=".../Deadlock/game/citadel/maps/dl_midtown.vpk" tools/dota-export/bin/dota-export.exe export <out> maps/dl_midtown/entities/default_ents.vents_c`
+`DOTA_VPK=".../Deadlock/game/citadel/maps/dl_midtown.vpk" tools/dota-export/bin/dota-export export <out> maps/dl_midtown/entities/default_ents.vents_c`
 and read `classname`, `targetname`, `origin`, `angles`. Useful ones:
 `npc_boss_tier3` (Patrons), `npc_boss_tier2` (Walkers), `npc_barrack_boss`
 (shrines), `point_camera` named `intro_camera_*` (the match intro, framed
@@ -195,7 +195,7 @@ non-solid props and unit bodies are excluded, so heroes never block these.
 - **A one-shot animation returns to the idle loop.** A body must be frozen
   (`setPlaybackRate(entity, 0)`) just before its death animation ends, so a
   new hero needs its length in `deathSeconds` (battle.ts). Read it with
-  `tools/dota-export/bin/dota-export.exe sequences models/heroes/<hero>/<hero>.vmdl`
+  `tools/dota-export/bin/dota-export sequences models/heroes/<hero>/<hero>.vmdl`
   (name, frames, fps, seconds). A flat 2 s stood Lion and Crystal Maiden
   back up.
 - **The mid bridge arches up toward its middle.** A low shot looking uphill,

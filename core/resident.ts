@@ -66,7 +66,7 @@ export function resident(model: string): boolean {
   if (!state || !model.endsWith('.vmdl') || loaded.has(model)) return true
   if (!warned.has(model)) {
     warned.add(model)
-    log(`[resident] ${model} isn't loaded in this world (added by a reload): restart modlock dev (.\\play.ps1) to use it`)
+    log(`[resident] ${model} isn't loaded in this world (added by a reload): restart modlock dev (./play.sh) to use it`)
   }
   return false
 }

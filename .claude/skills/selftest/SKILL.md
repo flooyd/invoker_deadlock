@@ -53,7 +53,7 @@ precaches them.
 
 **Check that no self-test server outlived the run.** Back-to-back runs
 (2026-12-01) left an orphaned `modlock-host.exe` whose command line ends in
-`-- selftest`. It holds `invoker_local` open, so the user's `.\play.ps1`
+`-- selftest`. It holds `invoker_local` open, so the user's `./play.sh`
 then failed with "mount failed: is Deadlock still open?". Find it with
 `Get-CimInstance Win32_Process -Filter "Name='modlock-host.exe'"` and stop
 only the one with `-- selftest` in its `CommandLine`, by PID.

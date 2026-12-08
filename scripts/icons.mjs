@@ -3,7 +3,7 @@
 // hud/icons.gen.ts listing the ones present, so dotaIcon() only points at
 // pictures that exist.
 //
-//   node scripts/icons.mjs        (assets/build.ps1 and scripts/new-hero.mjs run it)
+//   node scripts/icons.mjs        (assets/build.mjs and scripts/new-hero.mjs run it)
 //
 // Why compiled: Modlock's UI only draws images from game content (a web URL
 // makes the host refuse the whole HUD), and its build only accepts compiled
@@ -14,18 +14,16 @@
 // The HUD draws it as file://{images}/{addon}/dota_<ability>.png. New icons
 // show after modlock dev restarts (the mod's addon is rebuilt at start).
 // These are Valve's images: .gitignore keeps them out of git; never publish.
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 const out = join(root, 'content', 'images')
 const gen = join(root, 'hud', 'icons.gen.ts')
-const sdk = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'))
+import { compile, toolsDir as sdk } from './platform.mjs'
+
 const srcDir = join(sdk, 'content', 'citadel_addons', 'invoker', 'panorama', 'images')
 const builtDir = join(sdk, 'game', 'citadel_addons', 'invoker', 'panorama', 'images')
-const compiler = join(sdk, 'game', 'bin', 'win64', 'resourcecompiler.exe')
 // Items (dotaItemIcon('blink') under items/) are kept as item_<name> and come from the items folder.
 const cdn = (a) => a.startsWith('item_') ? `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${a.slice(5)}.png` : `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${a}.png`
 
@@ -107,7 +105,7 @@ for (const ability of [...wanted].sort()) {
     }
     const source = join(srcDir, `${name}_png.vtex`)
     writeFileSync(source, vtex(`${name}.png`))
-    execFileSync(compiler, ['-danger_mode_ignore_schema_mismatches', '-game', join(sdk, 'game', 'citadel'), '-i', source, '-nop4', '-f'], { stdio: 'pipe' })
+    compile(source)
     copyFileSync(join(builtDir, `${name}_png.vtex_c`), target)
     made++
   } catch (e) {

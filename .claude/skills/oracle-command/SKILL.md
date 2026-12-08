@@ -62,8 +62,8 @@ release them:
 | Shared | Why |
 |---|---|
 | `main.ts` | commands, lifecycle, `/help`: every feature touches it |
-| `heroes/index.ts` | the hero registry; `new-hero.mjs` (via `build.ps1`) rewrites it |
-| `core/models.gen.ts` | `scripts/catalog.mjs` regenerates it on every `build.ps1` |
+| `heroes/index.ts` | the hero registry; `new-hero.mjs` (via `build.mjs`) rewrites it |
+| `core/models.gen.ts` | `scripts/catalog.mjs` regenerates it on every `build.mjs` |
 | `core/particles.gen.ts`, `core/sounds.gen.ts`, `hud/icons.gen.ts`, `cinema/lines.gen.ts`, `core/voice.gen.ts` | their scripts rewrite them whole |
 | `cinema/moves.ts`, `cinema/showcase.ts` (`faceHeights`), `world/lineup.ts` | one entry per hero, same file |
 | `NOTES.md`, `ADDING_A_HERO.md`, `CLAUDE.md`, skills | docs everyone adds to |
@@ -75,7 +75,7 @@ rewrites the whole file, so two at once lose one agent's entries.
 Some resources aren't files. Hold them under a name starting with `@`:
 - `@modlock-dev`: one headless `modlock dev` at a time (the self-test, the
   cinematest, the rematch tests). Two servers fight over the port.
-- `@mount`: `scripts/mount.mjs` and `build.ps1` without `-NoMount`. Never
+- `@mount`: `scripts/mount.mjs` and `build.mjs` without `--no-mount`. Never
   mount while the user plays (`live-session`).
 - `@git`: commits and pushes. Only when the user asked, and one agent at a
   time.
@@ -85,7 +85,7 @@ Some resources aren't files. Hold them under a name starting with `@`:
 For "add X, Y and Z heroes":
 
 1. **One worker builds every model first, one after another:**
-   `.\assets\build.ps1 x -NoMount`, then y, then z.
+   `node assets/build.mjs x --no-mount`, then y, then z.
    - Each build rewrites `core/models.gen.ts` and `heroes/index.ts`, so
      parallel builds clobber each other.
    - Mount once at the end, and only if the user isn't playing.
@@ -103,7 +103,7 @@ For "add X, Y and Z heroes":
 4. The user's own rules still hold:
    - Don't commit unless asked.
    - Valve's files never leave the machine.
-   - New models need a `.\play.ps1` restart: say so in the report.
+   - New models need a `./play.sh` restart: say so in the report.
 
 Keep the dashboard labels current (`oracle label`): the title is each worker's
 hero and step, the summary its latest result.

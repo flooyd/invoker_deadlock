@@ -11,9 +11,9 @@ only.
 ## How it runs
 
 ```
-.\assets\build.ps1 <hero>  # export from Dota if missing, prepare, compile, catalogue, mount
-.\play.ps1                 # copy the models in, then `modlock dev` (game + local server, reloads on save)
-.\play.ps1 -Unmount        # remove the models from Deadlock before playing normal matches
+node assets/build.mjs <hero>  # export from Dota if missing, prepare, compile, catalogue, mount
+./play.sh                     # copy the models in, then `modlock dev` (game + local server, reloads on save)
+./play.sh --unmount           # remove the models from Deadlock before playing normal matches
 node scripts/selftest.mjs  # headless: a bot plays Invoker, prints the interesting log lines, exits
 node scripts/new-hero.mjs <id> "<Name>" --spells "A,B,C,D"   # scaffold a hero (ADDING_A_HERO.md)
 node scripts/particles.mjs --code   # Dota particles the code names (dotaFx, dotaOnly)
@@ -26,7 +26,7 @@ selftest`, which never exits on its own. The wrapper closes stdin when it sees
 
 **Don't run it while the user's own `modlock dev` is live.** A second dev
 session rewrites or removes the `// MODLOCK DEV` block in gameinfo.gi, and the
-two fight over port 4320. Check with `Get-Process modlock*` first.
+two fight over port 4320. Check first (live-session skill).
 
 Saving any `.ts` file hot-reloads the user's live session, so half-finished
 edits show up in their game.
@@ -869,7 +869,37 @@ made at module load.
   slow now has its own end, the strongest running one applies, and a root
   has its own `rootUntil`.
 
-## Releases (release/, scripts/release.ps1)
+## Releases (release/, scripts/release.mjs)
+
+**Since 2026-12-07** `node scripts/release.mjs [windows|linux]` builds both
+downloads (`release.ps1` wraps it): `dist/InvokerDeadlock-<v>-windows.zip`
+(bsdtar off Windows) and `-linux.tar.gz` (a tarball keeps the launchers
+executable). The bullets below describe the Windows one, which still works
+the same way. What changed and what Linux has:
+
+- **The old release.ps1 missed `bots/` and `cinema/`** (main.ts imports both,
+  and voice.mjs reads `cinema/lines.json`), so a release made after they
+  were added couldn't `modlock build`. release.mjs copies them, and `items/`.
+- **Linux:** `release/setup.sh` follows setup.ps1 step by step: Steam's
+  libraries from `libraryfolders.vdf`, `xdg-open steam://install/<id>` when a
+  game is missing, modlock from `install.sh` with `MODLOCK_VERSION`, Modlock
+  Tools from its `install.sh`, the system `python3` (3.10+) or uv's 3.14,
+  Node 22+ from the system or a checksummed Node 24 in `mod/.setup/node`. It
+  also needs ffmpeg (the sounds) and Proton: `locateProton()` in
+  platform.mjs checks without setting anything up, and setup opens Proton
+  Experimental's page (app 1493710) when it's missing.
+- **The launchers** (`release/linux/*.sh`, at the top of the tarball) call
+  `mod/release/launch.sh <mode>`. Double-clicked, a script has no terminal,
+  so launch.sh opens one (konsole, gnome-terminal, ... xterm) and waits for
+  Enter at the end, like the .cmd files' `pause`. It only does so with a
+  `DISPLAY` or `WAYLAND_DISPLAY`: without one, konsole aborted (exit 134).
+- **Checked 2026-12-07** with stand-ins (fake modlock, one fake model, a fake
+  home with a fake Steam): both archives build, the Valve-file check passes,
+  the Linux exporter (self-contained, 95 MB) converts a Dota voice line with
+  no .NET installed, and `setup.sh build` and `remove-from-deadlock.sh` run
+  through. Not yet run for real: the first install and build on a fresh
+  machine, and `modlock play`/`join` on Linux.
+
 
 - `.\scripts\release.ps1` writes `dist\InvokerDeadlock-<mod.json version>.zip`:
   the code, build scripts, `release\` (setup.ps1, four .cmd launchers,
@@ -1891,6 +1921,91 @@ stood in a corner off camera the whole fight and his Aegis walk wasn't seen.
 - Headless check: `modlock dev --no-game -- matchtest [west|mid|east]`.
   Random hero picks don't follow Dota sides. Unverified in game: how the
   lane walks look, and whether the player's own lane partner helps them.
+
+## Linux (CachyOS, 2026-12-07)
+
+The user moved to CachyOS only. Everything runs there; Windows still works
+(`play.ps1`, `assets/build.ps1` now wraps `assets/build.mjs`, the release).
+
+- **`scripts/platform.mjs`** is where every script gets its paths: modlock
+  (`~/.local/bin/modlock` on Linux), Modlock Tools, Steam's libraries (it
+  reads `libraryfolders.vdf` under `~/.local/share/Steam`, `~/.steam/steam`,
+  Flatpak), Deadlock (1422450) and Dota (570). Importing it sets
+  `DEADLOCK_DIR`, `DEADLOCK_VPK` and `DOTA_VPK`, so the exporter and child
+  scripts inherit them. New scripts import from it, never hard-code a path.
+- **The resource compiler** (`compile()` there) is Windows-only. On Linux it
+  runs as `<Steam Linux Runtime>/run -- <Proton>/proton runinprefix
+  Z:\...\resourcecompiler.exe ...`, the way modlock runs `modlock-host`
+  (`session/proton.go` in the modlock repo): the newest numbered Proton, else
+  Experimental (`MODLOCK_PROTON` overrides), the runtime its
+  `toolmanifest.vdf` names (Experimental wants app 4183110,
+  SteamLinuxRuntime_4), a prefix of our own at
+  `~/.cache/invoker-deadlock/proton` (`INVOKER_PREFIX`), `PROTON_USE_WINED3D=1`
+  as modlock-sdk's compile checks use. Absolute arguments become `Z:\...`
+  paths. The exit code comes through `runinprefix`. Each call costs about
+  1.3 s of container start (measured with a stand-in exe), so a first build
+  with every voice line is slower than on Windows.
+- System Wine (11.23) hung in `wineboot` headless; Proton didn't. Use Proton.
+- **dota-export** builds natively (`dotnet-sdk` 10). VRF pulls in
+  SkiaSharp's Linux natives, so materials convert as before. Sound uses
+  `ffmpeg` off Windows (tools/dota-export/README.md). Export, prepare_hero.py
+  (`python3`) and material conversion were run on Lina, and a voice line
+  converted to MPEG-1 44.1 kHz with the silent first frame (2026-12-07).
+- **Mount:** Linux lets a folder be replaced while the game holds files in
+  it, so `mount.mjs` refuses when `deadlock.exe` or `modlock-host.exe` is
+  running instead of relying on the rename failing.
+- **Case.** Linux paths are case-sensitive, Wine's and the game's lookups
+  aren't. The exporter already dedupes names case-insensitively; a script
+  that `existsSync`s a path named inside a Valve file may need to match case.
+- **A build without the tools wiped the catalogue** (2026-12-07, first try on
+  the fresh machine): no Modlock Tools and no modlock, so every compile
+  failed ("missing" lines), the mount failed, and `catalog.mjs` found no
+  models and wrote an empty `core/models.gen.ts`. Now build.mjs checks
+  the compiler, modlock, Proton and ffmpeg before anything, a bare
+  `build.mjs` with nothing built asks for hero names, and catalog.mjs never
+  writes an empty catalogue.
+- **`build.mjs --all`** builds everything: the model list is each folder
+  under `heroes/` plus tiny_01 (first: Tiny's tree), gyro and vengeful
+  (standing NPCs) and the other folders; then voice.mjs before
+  dotasounds.mjs, `modlock build`, and a stamp at `.cache/built-all.json`.
+  `./play.sh` runs it when the stamp is missing (`--rebuild` forces it). The
+  README's hand-written list was stale: it lacked clinkz, dark_seer,
+  dark_willow, lina, rattletrap, tidehunter and zuus.
+- **A partial build rewrites `core/models.gen.ts`** with only the models
+  built so far (the catalogue lists what's compiled). After building just
+  Invoker it held only Invoker; `--all` restores the rest.
+- **Compile in batches** (`compileMany` in platform.mjs). The first full
+  build ran one Proton start per file, about 2.3 s each: well over two hours,
+  most of it start-up (2,887 particles alone). `compileMany` writes the
+  compiler lines into one `.bat` and runs it with `proton runinprefix cmd /d
+  /c`, 100 files per start: 20 icon textures took 15 s with a fresh prefix.
+  build.mjs (each hero's files), particles.mjs, voice.mjs and dotasounds.mjs
+  use it, then check for the built files; anything that didn't build is
+  compiled again on its own to print why. Single `compile()` stays for
+  one-off files.
+- **Brewmaster's Earth spirit, fixed** (2026-12-07). The fresh-install bug
+  under Releases (VRF 20.1.7467 exports `brewmaster_earthspirit` with an
+  empty AnimationList, so it merged into Brewmaster as a body part and
+  `modlock build` failed on `dotaModels.brewmaster_earthspirit`) stopped the
+  first Linux `--all`. `restore_animations` in prepare_hero.py rebuilds an
+  empty list from the model's own `<model>_<name>.dmx` files (meshes, LODs
+  and longer-named models' files left out), taking activity and looping from
+  a sibling with the same animation (the Void spirit's `earthspirit_*`), else
+  from words in the name. The source path is the meshes' folder (a first try
+  wrote `heroes/brewmaster/...` and every node failed to resolve). The
+  catalogue entry matches the Windows one. Only this model has an empty list
+  among all 45 folders.
+- **The first Linux build, done** (2026-12-07): every model, 174 icons, all
+  2,887 exported particles (all 338 the code names), 1,555 voice lines, 585
+  spell sounds, `modlock build`. `core/particles.gen.ts` lists 276 fewer
+  particles than the Windows build: child effects no spell names (the
+  Windows build's leftovers). Voice line lengths differ by ~0.02 s (ffmpeg
+  decodes them, not ACM).
+- **First real compile through Proton worked** (2026-12-07): Invoker's
+  models, materials and icons compiled (108 files).
+- **Not yet run on Linux (as of 2026-12-07):** the compiler itself (Modlock
+  Tools wasn't installed), `modlock dev`, the self-test, mounting into the
+  Proton game. Record what breaks here.
 
 ## Breakages
 

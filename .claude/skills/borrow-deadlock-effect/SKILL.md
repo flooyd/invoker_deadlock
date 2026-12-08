@@ -16,8 +16,8 @@ Invoker's spells (`heroes/invoker/fx.ts`) still use only Deadlock particles.
   name whole effects, not sub-parts. Search the decompiled
   `scripts/abilities.vdata`:
   ```bash
-  M="$LOCALAPPDATA/Programs/modlock/modlock.exe"
-  "$M" kv3 --archive "C:/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk" scripts/abilities.vdata_c > abilities.json
+  M=modlock
+  "$M" kv3 --archive "$HOME/.local/share/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk" scripts/abilities.vdata_c > abilities.json
   ```
   Do this in the scratchpad, then grep for `Particle`.
 - **List everything:**

@@ -5,14 +5,14 @@ description: Bring a Dota 2 hero, summon or prop model into the mod (export, mer
 
 # Importing a Dota model
 
-No manual export is needed. `build.ps1` decompiles a missing hero straight
+No manual export is needed. `build.mjs` decompiles a missing hero straight
 from Dota's pak with `tools/dota-export export-model`, which runs the same
 `FileExtract` step as Source 2 Viewer's "Decompile & export". It also
 converts the materials from the pak.
 
 - **Names.** Heroes go by Dota's model folder (`furion`, `nevermore`, `zuus`,
-  `rattletrap`). Common names map through `$aliases` in `build.ps1`; add to it
-  when a name misses. `tools\dota-export\bin\dota-export.exe list
+  `rattletrap`). Common names map through `aliases` in `build.mjs`; add to it
+  when a name misses. `tools/dota-export/bin/dota-export list
   models/heroes/` lists every folder.
 - **Location.** The export lands in
   `~/modlock-tools/content/citadel_addons/invoker/models/heroes/<hero>/`.
@@ -25,8 +25,8 @@ converts the materials from the pak.
   needs .NET 11. Its `.vmdl` writes lean blends as plain delta `AnimFile`s
   without `poseParam`, so `prepare_hero.py` also strips lean layers by name.
 
-- **Not a hero** (lane creeps, couriers): add the folder to `$otherFolders`
-  in `build.ps1` (name -> Dota folder, e.g. `creep_2021_radiant` ->
+- **Not a hero** (lane creeps, couriers): add the folder to `otherFolders`
+  in `build.mjs` (name -> Dota folder, e.g. `creep_2021_radiant` ->
   `models/creeps/lane_creeps/creep_2021_radiant`). It builds the same way,
   isn't scaffolded as a hero, and needs its parent folder listed in
   `modelDirs` in `scripts/catalog.mjs` (and `scripts/release.ps1`).
@@ -35,10 +35,10 @@ converts the materials from the pak.
 
 ## Build
 
-```powershell
-.\assets\build.ps1 <hero>            # export if missing + prepare + compile + catalogue + mount
-.\assets\build.ps1 <hero> -NoMount   # while Deadlock is open (live-session skill); play.ps1 mounts at next start
-.\assets\build.ps1 <hero> -Export    # re-export from Dota (replaces the exported .vmdl/.dmx)
+```sh
+node assets/build.mjs <hero>            # export if missing + prepare + compile + catalogue + mount
+node assets/build.mjs <hero> --no-mount   # while Deadlock is open (live-session skill); play.sh mounts at next start
+node assets/build.mjs <hero> --export    # re-export from Dota (replaces the exported .vmdl/.dmx)
 ```
 
 Check three things in the output:
@@ -53,7 +53,7 @@ Check three things in the output:
     (`witchdoctor_ward`, Death Ward) is merged as a part by the name rule:
     add it to `SEPARATE` in `prepare_hero.py` and build again. Do it
     before the first import for a hero with summons: list the folder with
-    `tools/dota-export/bin/dota-export.exe list models/heroes/<hero>/`
+    `tools/dota-export/bin/dota-export list models/heroes/<hero>/`
     (`beastmaster_beast` and `beastmaster_bird` went in this way).
   - A second skin in the same folder (Centaur's `diretide_*` set,
     `broodmother_original`) merges on top of the default parts unless the
@@ -74,7 +74,7 @@ Check three things in the output:
 ## Verify
 
 ```bash
-M="$LOCALAPPDATA/Programs/modlock/modlock.exe"
+M=modlock
 G=~/modlock-tools/game/citadel_addons/invoker
 "$M" kv3 --block ASEQ $G/models/heroes/<hero>/<hero>_full.vmdl_c   # run sequences' m_autoLayerArray must be empty (no tilt)
 ls $G/materials/models/heroes/<hero>/*.vmat_c                        # every material compiled
@@ -101,7 +101,7 @@ start. Tell the user.
 
 - **Black or untextured in game.** The material is missing or at the wrong
   path. Check that the compiled vmat exists at the path the dmx names. Run
-  `tools/dota-export/bin/dota-export.exe material <path>.vmat_c` to see the
+  `tools/dota-export/bin/dota-export material <path>.vmat_c` to see the
   Dota original.
 - **The whole model glows or looks wet.** The selfillum or rim threshold is
   wrong. Adjust `Program.cs`, then rerun with `-ForceMaterials`.

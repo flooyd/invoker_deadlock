@@ -211,12 +211,12 @@ Add `here` to film where you stand, or a number for how many seconds the camera 
 
 ### From a release (no coding)
 
-If the [Releases](../../releases) page has a zip:
+If the [Releases](../../releases) page has a download:
 
-1. Download it and unzip it somewhere short, such as `C:\Games`.
-2. Double-click **`Play.cmd`**.
+- **Windows:** download `InvokerDeadlock-<version>-windows.zip`, unzip it somewhere short, such as `C:\Games`, and double-click **`Play.cmd`**.
+- **Linux:** start Deadlock once through Steam (so Steam installs Proton), install `ffmpeg`, then download `InvokerDeadlock-<version>-linux.tar.gz`, unpack it (`tar -xzf ...`) and run **`play.sh`** (double-click it, or `./play.sh` in a terminal).
 
-The first run installs what the mod needs and builds the heroes from your own Dota 2 files. That takes 20-40 minutes. After that, the game starts in about a minute. The zip's `README.txt` covers playing with friends and taking the mod out before a normal match.
+The first run installs what the mod needs and builds the heroes from your own Dota 2 files. That takes 20-40 minutes on Windows, longer on Linux. After that, the game starts in about a minute. The download's `README.txt` covers playing with friends and taking the mod out before a normal match.
 
 ### Building it yourself
 
@@ -224,7 +224,7 @@ You need:
 
 | | |
 |---|---|
-| **Windows 10 or 11** | |
+| **Windows 10 or 11**, or **Linux** (see [Building on Linux](#building-on-linux)) | |
 | **Deadlock** and **Dota 2**, installed through Steam | Dota is free, about 40 GB. Nothing is taken from it but the files this mod needs; you never have to play it. |
 | **[Modlock](https://github.com/paralin/modlock)** | runs the mod's server and launches Deadlock with it |
 | **[Modlock Tools](https://github.com/paralin/modlock-sdk)** | Deadlock's resource compiler, to compile the Dota models and effects |
@@ -246,8 +246,8 @@ Modlock Tools installs into `%USERPROFILE%\modlock-tools`. It downloads a few of
 **2. Clone the repository:**
 
 ```powershell
-git clone https://github.com/flooyd/invoker-deadlock.git
-cd invoker-deadlock
+git clone https://github.com/flooyd/invoker_deadlock.git
+cd invoker_deadlock
 ```
 
 **3. Tell the scripts where your games are,** if Steam isn't in `C:\Program Files (x86)\Steam`:
@@ -258,26 +258,15 @@ $env:DEADLOCK_DIR = 'D:\SteamLibrary\steamapps\common\Deadlock'
 $env:DEADLOCK_VPK = "$env:DEADLOCK_DIR\game\citadel\pak01_dir.vpk"
 ```
 
-**4. Build the heroes from your Dota 2 files.** Close Deadlock first. This exports each model, merges and compiles it for Deadlock, and then builds the particles, icons and spell sounds. It takes 20-40 minutes the first time:
+**4. Build everything from your Dota 2 files.** Close Deadlock first. This exports each model the mod uses, merges and compiles it for Deadlock, builds the effects, icons, voice lines and spell sounds, and then the mod. It takes 20-40 minutes the first time:
 
 ```powershell
-.\assets\build.ps1 abaddon alchemist ancient_apparition antimage arc_warden axe bane batrider beastmaster `
-  blood_seeker bounty_hunter brewmaster bristleback broodmother centaur chaos_knight chen crystal_maiden `
-  earth_spirit furion gyro invoker juggernaut legion_commander lion marci meepo necrolyte puck pudge sniper `
-  tiny_01 tiny tiny_04 vengeful witchdoctor creep_2021_radiant creep_2021_dire roshan -NoScaffold
+node assets\build.mjs --all
 ```
 
-`-NoScaffold` keeps the hero code in `heroes/` as it is. Without it, the script writes a fresh placeholder folder for any hero it hasn't seen.
+To build one hero: `node assets\build.mjs <hero> --no-mount`.
 
-**5. Build the voice lines and sounds, then the mod:**
-
-```powershell
-node scripts\voice.mjs
-node scripts\dotasounds.mjs
-& "$env:LOCALAPPDATA\Programs\modlock\modlock.exe" build
-```
-
-**6. Play:**
+**5. Play:**
 
 ```powershell
 .\play.ps1
@@ -288,12 +277,53 @@ node scripts\dotasounds.mjs
 > [!WARNING]
 > The mod adds its files to Deadlock's install. Run `.\play.ps1 -Unmount` before you play a normal Deadlock match.
 
+### Building on Linux
+
+The mod builds and plays on Linux (tested on CachyOS). Deadlock and Valve's resource compiler are Windows programs, so both run through Steam's Proton: modlock starts the game server with it, and the build scripts run the compiler with it in a Wine prefix of their own (`~/.cache/invoker-deadlock/proton`). The sounds are converted with `ffmpeg` instead of Windows' codecs.
+
+**1. Install the packages** (Arch and CachyOS; other distributions have the same ones):
+
+```sh
+sudo pacman -S --needed nodejs dotnet-sdk ffmpeg python git
+```
+
+**2. Set up Steam.** Install **Deadlock** and **Dota 2**. Start Deadlock once through Steam and quit at the menu: Steam then installs Proton and the Linux runtime it runs in.
+
+**3. Install Modlock and Modlock Tools.** Modlock Tools needs Deadlock installed, and shows a QR code once: scan it with the Steam app on your phone.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/paralin/modlock/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/paralin/modlock-sdk/master/install.sh | bash
+```
+
+**4. Clone the repository:**
+
+```sh
+git clone https://github.com/flooyd/invoker_deadlock.git
+cd invoker_deadlock
+```
+
+**5. Play** (close Deadlock first):
+
+```sh
+./play.sh                # the first run builds everything, then plays
+./play.sh --unmount      # before a normal match
+./play.sh --rebuild      # build everything again (after a Deadlock or Dota update)
+./play.sh --server       # the server only; join from Deadlock's console: connect 127.0.0.1:27067
+```
+
+The first run builds everything (`node assets/build.mjs --all`): every model the mod uses (each hero under `heroes/`, the models other code borrows, the lane creeps and Roshan), the ability icons, effects, voice lines and sounds, then `modlock build`. It takes an hour or more, because each run of Valve's compiler starts Proton, and some steps (icons, effects, voice lines) print nothing for minutes at a time: it isn't stuck. Later starts skip it and take about a minute. While it runs, saving any `.ts` file reloads the mod in your game.
+
+`node assets/build.mjs` checks for the compiler, modlock, Proton and ffmpeg first, and says what to install when one is missing. To build one hero: `node assets/build.mjs <hero> --no-mount`.
+
+The scripts find Steam's libraries (`~/.local/share/Steam`, `~/.steam/steam`, Flatpak) and the games in them. When they can't, set `DEADLOCK_DIR`, `DEADLOCK_VPK` and `DOTA_VPK` as in step 3 of the Windows build, with Linux paths; `MODLOCK_PROTON` picks a Proton other than the newest installed.
+
 ### After a game update
 
 If a Deadlock or Dota update breaks the build:
 
-1. Run `Update.cmd` in your `modlock-tools` folder.
-2. Run step 4 again. To export a hero again from scratch, add `-Export`.
+1. Update Modlock Tools: run `Update.cmd` in your `modlock-tools` folder (Windows), or its installer again (Linux, step 3).
+2. Build again: `node assets/build.mjs --all` (Windows), or `./play.sh --rebuild` (Linux). To export a hero again from scratch: `node assets/build.mjs <hero> --export`.
 
 ## Development
 
@@ -308,11 +338,11 @@ If a Deadlock or Dota update breaks the build:
 | `items/` | the Dota items (`/buy`) |
 | `mobs/` | unit AI for summons, creeps and enemy waves; Roshan |
 | `assets/`, `tools/dota-export/`, `scripts/` | the pipeline that exports Dota's files and compiles them for Deadlock |
-| `release/`, `scripts/release.ps1` | the one-click player download |
+| `release/`, `scripts/release.mjs` | the one-click player downloads (Windows: `setup.ps1` and `.cmd`; Linux: `setup.sh`, `launch.sh`, `release/linux/`) |
 
 - **Adding a hero:** [`ADDING_A_HERO.md`](ADDING_A_HERO.md). `.\assets\build.ps1 <hero>` imports a hero and writes its folder from Dota's data. Its spells start as placeholders until they're written.
 - **What's been learned:** [`NOTES.md`](NOTES.md) collects the engine quirks, approximations and things that broke.
-- **Releases:** `.\scripts\release.ps1` builds `dist\InvokerDeadlock-<version>.zip` and refuses to include any Valve file.
+- **Releases:** `node scripts/release.mjs` builds `dist/InvokerDeadlock-<version>-windows.zip` and `-linux.tar.gz` (needs `dotnet` and, off Windows, `bsdtar` for the zip) and refuses to include any Valve file.
 
 ## Credits
 

@@ -7,11 +7,11 @@ description: The full-polish checklist that takes a scaffolded or rough hero to 
 
 The user's bar: abilities must **look and work like Dota** (port-dota-ability),
 with Dota's own particles, sounds and voice. A scaffold from
-`assets/build.ps1 <hero>` has the real kit's names and numbers but
+`assets/build.mjs <hero>` has the real kit's names and numbers but
 placeholder effects; this list takes it the rest of the way. The batches
 of six (Abaddon to Beastmaster, then Bloodseeker to Chen; NOTES.md,
 2026-12-02) are the most recent worked examples, built the same way: one
-`build.ps1` for all six, then each kit, then steps 3-12 once for the batch; Invoker, Juggernaut and Ancient Apparition are
+`build.mjs` for all six, then each kit, then steps 3-12 once for the batch; Invoker, Juggernaut and Ancient Apparition are
 signed off by the user, so leave them out of polish passes unless asked.
 
 ## Checklist
@@ -74,7 +74,7 @@ signed off by the user, so leave them out of polish passes unless asked.
 
 ## Telling the user
 
-- New models, particles, sounds or icons need `.\play.ps1` restarted
+- New models, particles, sounds or icons need `./play.sh` restarted
   (precache, mount). Always say so.
 - List what the self-test can't show (particle size and look, a model riding
   a unit, how a teleport or root feels) and ask them to look.

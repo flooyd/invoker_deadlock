@@ -5,16 +5,16 @@
 // y +7400): the trooper lanes. Each path node is an offset from the entity's
 // origin (then tangents, which we drop).
 //
-//   node scripts/lanes.mjs        (needs tools/dota-export built: assets/build.ps1)
+//   node scripts/lanes.mjs        (needs tools/dota-export built: node assets/build.mjs)
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '..')
-const deadlock = process.env.DEADLOCK_DIR ?? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock'
+import { deadlockDir as deadlock, exporter as exe } from './platform.mjs'
+
 const vpk = path.join(deadlock, 'game', 'citadel', 'maps', 'dl_midtown.vpk')
-const exe = path.join(root, 'tools', 'dota-export', 'bin', 'dota-export.exe')
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lanes-'))
 // Exit 2 only says some resource the lump names isn't in this pak; the lump itself is written.
 spawnSync(exe, ['export', out, 'maps/dl_midtown/entities/default_ents.vents_c'], { env: { ...process.env, DOTA_VPK: vpk }, stdio: 'ignore' })

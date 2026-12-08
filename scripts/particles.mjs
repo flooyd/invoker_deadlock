@@ -28,15 +28,12 @@
 // Valve's files: they stay out of git; core/particles.gen.ts holds only paths.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { compile, compileMany, contentAddon, deadlockVpk as deadlockPak, exporter, gameAddon, modlock } from './platform.mjs'
 
 const root = join(import.meta.dirname, '..')
-const sdk = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'))
-const content = join(sdk, 'content', 'citadel_addons', 'invoker')
-const game = join(sdk, 'game', 'citadel_addons', 'invoker')
-const compiler = join(sdk, 'game', 'bin', 'win64', 'resourcecompiler.exe')
-const exporter = join(root, 'tools', 'dota-export', 'bin', 'dota-export.exe')
+const content = contentAddon
+const game = gameAddon
 const gen = join(root, 'core', 'particles.gen.ts')
 
 function* files(dir, test) {
@@ -49,10 +46,6 @@ function* files(dir, test) {
 }
 
 
-const gameDir = join(sdk, 'game', 'citadel')
-function compile(src) {
-  execFileSync(compiler, ['-danger_mode_ignore_schema_mismatches', '-game', gameDir, '-i', src, '-nop4', '-f'], { stdio: 'pipe' })
-}
 function exporterRun(args) {
   try {
     return execFileSync(exporter, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
@@ -63,13 +56,11 @@ function exporterRun(args) {
 
 // Deadlock's own files, by path (cached): never compile a copy of one, or it
 // shadows Deadlock's when mounted (models/particle/sphere.vmdl did).
-const deadlockPak = process.env.DEADLOCK_VPK ?? 'C:/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/pak01_dir.vpk'
 let deadlockFiles
 function deadlockHas(path) {
   if (!deadlockFiles) {
     const cache = join(root, '.cache', 'deadlock_paths.txt')
     if (!existsSync(cache) || statSync(cache).mtimeMs < statSync(deadlockPak).mtimeMs) {
-      const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
       const listing = execFileSync(modlock, ['vpk', 'list', deadlockPak], { encoding: 'utf8', maxBuffer: 1 << 28 })
       mkdirSync(join(root, '.cache'), { recursive: true })
       writeFileSync(cache, listing.split(/\r?\n/).map((l) => l.trim().split(/\s+/).pop() ?? '').filter(Boolean).join('\n'))
@@ -278,7 +269,7 @@ let wanted = args.filter((a) => !a.startsWith('--'))
 /**
  * codeModels are Dota props the code places itself (Hex's frog:
  * declare('models/props_gameplay/frog.vmdl')), built like a particle's
- * models. Heroes and creeps are assets/build.ps1's.
+ * models. Heroes and creeps are assets/build.mjs's.
  */
 const codeModels = new Set()
 if (args.includes('--code')) {
@@ -338,23 +329,26 @@ if (wanted.length && !args.includes('--list')) {
 
   // 2c. Textures the particles brought (Deadlock lacks them): compile what isn't built.
   //     Textures of heroes the mod builds (materials/models/heroes/<hero>, with
-  //     models/heroes/<hero> exported) are left to assets/build.ps1. Another
+  //     models/heroes/<hero> exported) are left to assets/build.mjs. Another
   //     hero's texture a particle borrows is compiled here: Illusory Orb and
   //     Ice Blast draw Mirana's javelin_color, which no hero build makes, and
   //     it was missing in game (2026-12-01).
+  const textures = []
   for (const src of files(join(content, 'materials'), (n) => n.endsWith('.vtex'))) {
     const rel = src.slice(content.length + 1)
     const hero = /[\\/]models[\\/]heroes[\\/]([^\\/]+)[\\/]/.exec(rel)?.[1]
     if (hero && existsSync(join(content, 'models', 'heroes', hero))) continue
     if (existsSync(join(game, rel + '_c'))) continue
-    try {
-      execFileSync(compiler, ['-danger_mode_ignore_schema_mismatches', '-game', join(sdk, 'game', 'citadel'), '-i', src, '-nop4', '-f'], { stdio: 'pipe' })
-    } catch {
-      console.log(`FAILED ${rel.replace(/\\/g, '/')} (texture)`)
-    }
+    textures.push(src)
+  }
+  compileMany(textures, { label: 'particle textures' })
+  for (const src of textures) {
+    const rel = src.slice(content.length + 1)
+    if (!existsSync(join(game, rel + '_c'))) console.log(`FAILED ${rel.replace(/\\/g, '/')} (texture)`)
   }
 
   // 2d. Fix and compile every exported particle that is newer than its compiled file.
+  const stale = []
   for (const src of files(join(content, 'particles'), (n) => n.endsWith('.vpcf'))) {
     const rel = src.slice(content.length + 1)
     const built = join(game, rel + '_c')
@@ -365,10 +359,17 @@ if (wanted.length && !args.includes('--list')) {
     fixed = disableChildren(fixed)
     if (fixed !== text) writeFileSync(src, (text = fixed))
     if (existsSync(built) && statSync(built).mtimeMs >= statSync(src).mtimeMs) continue
+    stale.push(src)
+  }
+  // All at once (one Proton start per batch on Linux), then again one by one
+  // for any that didn't build, to show why.
+  compileMany(stale, { label: 'particles' })
+  for (const src of stale) {
+    const rel = src.slice(content.length + 1)
+    const built = join(game, rel + '_c')
+    if (existsSync(built) && statSync(built).mtimeMs >= statSync(src).mtimeMs) continue
     try {
-      execFileSync(compiler, ['-danger_mode_ignore_schema_mismatches', '-game', join(sdk, 'game', 'citadel'), '-i', src, '-nop4', '-f'], {
-        stdio: 'pipe',
-      })
+      compile(src)
     } catch (e) {
       const log = String(e.stdout ?? '') + String(e.stderr ?? '')
       const why = log.split('\n').find((l) => /ERROR|too old|failed/i.test(l) && !/^\s*-+\s*$/.test(l)) ?? 'compile failed'

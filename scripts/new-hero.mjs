@@ -10,7 +10,7 @@
 // ones), with their names, icons, cooldowns, cast ranges, radius and damage.
 // Each spell starts as a PLACEHOLDER that hits an area with those numbers;
 // its file carries Dota's description and values as the spec to build it
-// from (add-spell skill). assets/build.ps1 runs this for every newly built
+// from (add-spell skill). assets/build.mjs runs this for every newly built
 // hero model. Refuses to touch an existing hero folder.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -210,7 +210,7 @@ export const ${camel(id)} = simpleHero({
   id: '${id}',
   name: ${quote(name)},
   baseHero: '${base}',
-${hasModel ? `  model: '${modelKey}',\n` : `  // model: '${id}',   (after assets/build.ps1 ${id} puts it in core/models.gen.ts)\n`}  spells: [${spells.map((s) => s.ident).join(', ')}],
+${hasModel ? `  model: '${modelKey}',\n` : `  // model: '${id}',   (after node assets/build.mjs ${id} puts it in core/models.gen.ts)\n`}  spells: [${spells.map((s) => s.ident).join(', ')}],
 })
 `,
 )

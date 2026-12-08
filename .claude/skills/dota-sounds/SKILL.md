@@ -26,7 +26,7 @@ Every hero has its real sounds in Dota's pak. The pipeline, in order:
    the call from the source, so no variables or template strings in it.
 3. **Compile:** `node scripts/dotasounds.mjs`. It converts the audio (44.1 kHz
    MP3, the only kind Deadlock plays), writes the events under their Dota
-   names, and rewrites `core/sounds.gen.ts`. `build.ps1` and the release
+   names, and rewrites `core/sounds.gen.ts`. `build.mjs` and the release
    setup run it too. It prints `MISSING` for a name Dota lacks (the spell then plays
    its fallback).
 4. **Play it** (`core/effects.ts`, `core/dotasound.ts`):
@@ -43,7 +43,7 @@ Every hero has its real sounds in Dota's pak. The pipeline, in order:
    `marker(pos)`, move it each frame, loop the sound on it, and remove it at
    the end.
 5. **Check and ship:** `node scripts/sounds.mjs` checks every name, Dota's
-   included. Then mount and restart (`.\play.ps1`): sound events load at start.
+   included. Then mount and restart (`./play.sh`): sound events load at start.
    Tell the user, and ask them to listen: the server can't tell whether a
    sound played (`emitSound` returns an ID even for a made-up name).
 

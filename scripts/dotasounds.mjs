@@ -24,21 +24,16 @@
 //      Deadlock fallback for any other.
 //
 // Never commit or publish the files under modlock-tools (Valve's audio). The
-// generated .ts holds only event names. Mount afterwards (.\play.ps1) and
+// generated .ts holds only event names. Mount afterwards (./play.sh) and
 // restart the game: sound events load at start.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { compile, compileMany, contentAddon, dotaVpk as dotaPak, exporter, gameAddon, modlock } from './platform.mjs'
 
 const root = join(import.meta.dirname, '..')
-const sdk = join(process.env.MODLOCK_TOOLS_DIR || join(homedir(), 'modlock-tools'))
-const content = join(sdk, 'content', 'citadel_addons', 'invoker')
-const game = join(sdk, 'game', 'citadel_addons', 'invoker')
-const compiler = join(sdk, 'game', 'bin', 'win64', 'resourcecompiler.exe')
-const exporter = join(root, 'tools', 'dota-export', 'bin', 'dota-export.exe')
-const modlock = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'modlock', 'modlock.exe')
-const dotaPak = process.env.DOTA_VPK ?? 'C:/Program Files (x86)/Steam/steamapps/common/dota 2 beta/game/dota/pak01_dir.vpk'
+const content = contentAddon
+const game = gameAddon
 const gen = join(root, 'core', 'sounds.gen.ts')
 const cacheDir = join(root, '.cache', 'dota_soundevents')
 const kv3Header = '<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->'
@@ -59,9 +54,6 @@ const bases = { default: 'Base.Ability.Detached', ult: 'Base.Ability.Ult.Detache
  */
 const gain = 3
 
-function compile(src) {
-  execFileSync(compiler, ['-danger_mode_ignore_schema_mismatches', '-game', join(sdk, 'game', 'citadel'), '-i', src, '-nop4', '-f'], { stdio: 'pipe' })
-}
 function run(file, args) {
   try {
     return execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 27 })
@@ -158,35 +150,44 @@ const force = args.includes('--force')
 const events = []
 const done = []
 let converted = 0
+// First convert every event's audio, then compile it all at once (one
+// Proton start per batch on Linux), then write the events from what built.
+const plans = []
+const pending = new Map()
 for (const [name, kind] of [...wanted].sort()) {
   const def = findEvent(name)
   if (!def) {
     console.log(`MISSING ${name}: not in Dota's sound events (try --find)`)
     continue
   }
-  const vsnds = []
+  const files = []
   for (const f of filesOf(def)) {
     // sounds/weapons/hero/invoker/invoke.vsnd -> sounds/dota/weapons/hero/invoker/invoke
     const rel = f.replace(/^sounds\//, '').replace(/\.vsnd$/, '')
     const source = join(content, 'sounds', 'dota', rel)
     const target = join(game, 'sounds', 'dota', `${rel}.vsnd_c`)
-    if (force || !existsSync(target)) {
+    if ((force || !existsSync(target)) && !pending.has(target)) {
       const said = run(exporter, ['sound', `${f}_c`, source])
       if (!/wrote\s+\S+\.mp3/.test(said)) {
         console.log(`${name}: ${f} has no audio (${said.trim().split('\n').pop()})`)
         continue
       }
-      try {
-        compile(`${source}.mp3`)
-      } catch {
-        // the compiler exits non-zero on warnings too; the output decides
-      }
-      if (!existsSync(target)) {
-        console.log(`${name}: ${f} did not compile`)
-        continue
-      }
-      converted++
+      pending.set(target, `${source}.mp3`)
     }
+    files.push({ f, rel, target })
+  }
+  plans.push({ name, kind, def, files })
+}
+// The compiler exits non-zero on warnings too: the built file decides.
+compileMany([...pending.values()], { label: 'spell sounds' })
+for (const { name, kind, def, files } of plans) {
+  const vsnds = []
+  for (const { f, rel, target } of files) {
+    if (!existsSync(target)) {
+      console.log(`${name}: ${f} did not compile`)
+      continue
+    }
+    if (pending.has(target)) converted++
     vsnds.push(`sounds/dota/${rel}.vsnd`)
   }
   if (vsnds.length === 0) {

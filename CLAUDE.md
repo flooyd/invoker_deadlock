@@ -19,8 +19,10 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
   hold shared files (main.ts, heroes/index.ts, the .gen.ts files) and `@modlock-dev`.
 - **Keys are Deadlock's defaults** (Ability 1-4, Item 1-4, Fire). The mod
   can't read rebinds.
-- **Type-check after edits** with
-  `"$LOCALAPPDATA/Programs/modlock/modlock.exe" build`.
+- **Type-check after edits** with `modlock build`.
+- **The user is on Linux (CachyOS)**; Windows paths and PowerShell are out.
+  Scripts get paths from `scripts/platform.mjs`; Valve's compiler runs
+  through Proton (NOTES.md, "Linux").
 - **New models and particles need a `modlock dev` restart** (precache). Say so
   to the user.
 - **Keep the docs current** (the `project-docs` skill): procedures and
@@ -28,7 +30,7 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
 - **Dota's own assets first.** Spells use Dota's particles (`dotaFx`,
   `dotaOnly`), models and sounds (`dotaSound`); Deadlock's are the fallback.
   Invoker is the worked example (`heroes/invoker/fx.ts`).
-- **Every Dota hero model is playable.** `assets/build.ps1 <hero>` scaffolds
+- **Every Dota hero model is playable.** `assets/build.mjs <hero>` scaffolds
   `heroes/<hero>/` from Dota's data, and `/hero <id>` switches. Use it for
   every hero the user asks for.
 
@@ -56,7 +58,8 @@ has been learned and `ADDING_A_HERO.md` for how heroes are built.
 | `scripts/icons.mjs` | compiles Dota ability icons into `content/images/` (never a web URL as an image src: the host refuses the whole HUD) |
 | `assets/`, `tools/dota-export/`, `scripts/catalog.mjs`, `scripts/mount.mjs` | the Dota model pipeline |
 | `scripts/new-hero.mjs` | hero scaffold |
-| `release/`, `scripts/release.ps1` | the player download: setup.ps1 builds the Dota files on the player's PC (NOTES.md, Releases) |
+| `scripts/platform.mjs`, `assets/build.mjs`, `play.sh` | paths on Windows and Linux, the compiler through Proton; the model build; play |
+| `release/`, `scripts/release.mjs` | the player downloads: `setup.ps1` (Windows) and `setup.sh` (Linux) build the Dota files on the player's PC (NOTES.md, Releases) |
 
 ## Skills (`.claude/skills/`)
 

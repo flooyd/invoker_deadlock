@@ -68,7 +68,7 @@ description: AI heroes (bots that play the mod's heroes with their real kits), t
 2. Add it to `items`, an alias in `itemById`, and a rule in `aiItems`.
 3. `node scripts/icons.mjs`, `node scripts/particles.mjs --code`,
    `node scripts/dotasounds.mjs`, `node scripts/sounds.mjs` (0 missing),
-   `modlock build`, then `itemstest`. Restart `.\play.ps1` (precache).
+   `modlock build`, then `itemstest`. Restart `./play.sh` (precache).
 
 ## Tests (headless, `live-session` first)
 

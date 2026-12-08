@@ -3,10 +3,10 @@
 This folder holds scripts only. No Valve files belong here or in git.
 
 ```
-.\assets\build.ps1 [hero ...] [-NoMount] [-ForceMaterials]
+node assets/build.mjs [hero ...] [--no-mount] [--force-materials] [--export] [--no-scaffold]
 ```
 
-`build.ps1 <hero>` exports a missing hero from Dota's pak itself
+`build.mjs <hero>` exports a missing hero from Dota's pak itself
 (`tools/dota-export export-model`). It accepts common names
 (`natures_prophet` maps to `furion`). The input is each hero's export, in
 `~/modlock-tools/content/citadel_addons/invoker/models/heroes/<hero>/`. See
@@ -23,7 +23,7 @@ copies it to `Deadlock/game/citadel/invoker_local`.
   - writes `<unit>_full.vmdl` only for a unit that needed stripping;
   - converts every material the meshes name with `tools/dota-export`, then
     writes `.prepared.json` (what to compile, and each model's sequences).
-- **`build.ps1`** runs `prepare_hero.py`, then compiles with the Modlock Tools
+- **`build.mjs`** runs `prepare_hero.py`, then compiles with the Modlock Tools
   `resourcecompiler.exe`, which needs `-danger_mode_ignore_schema_mismatches`.
   Then it runs `scripts/catalog.mjs`, which writes `core/models.gen.ts`, and
   mounts. It builds `tools/dota-export` the first time.

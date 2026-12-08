@@ -20,7 +20,7 @@ node scripts/attacks.mjs              every hero model in the catalogue
 node scripts/attacks.mjs puck pudge   just these
 ```
 
-`build.ps1` runs it, and also imports the projectile particle (see
+`build.mjs` runs it, and also imports the projectile particle (see
 `dota-particles`). A hero whose Dota file is named unlike its model folder
 needs an `npcName` entry in `scripts/attacks.mjs` (`witchdoctor:
 'witch_doctor'`, `tiny_01: 'tiny'`), or it is skipped and gets no attack.

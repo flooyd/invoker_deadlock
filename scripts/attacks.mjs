@@ -5,7 +5,7 @@
 //   node scripts/attacks.mjs              every hero model in core/models.gen.ts
 //   node scripts/attacks.mjs puck pudge   just these (added to what's there)
 //
-// assets/build.ps1 runs it for each hero it builds. Only numbers and paths go
+// assets/build.mjs runs it for each hero it builds. Only numbers and paths go
 // in the generated file. core/attack.ts turns an entry into the mod's attack
 // (dotaAttack): Deadlock-paced rates and damage, the hero's attack
 // animations, and its projectile flying from the model's attack attachment.
@@ -14,7 +14,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
-const exporter = join(root, 'tools', 'dota-export', 'bin', 'dota-export.exe')
+import { exporter } from './platform.mjs'
+
 const out = join(root, 'heroes', 'attacks.gen.ts')
 
 // Heroes: named, or every hero-kind model in the catalogue.
